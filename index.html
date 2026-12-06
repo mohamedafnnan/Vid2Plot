@@ -115,32 +115,27 @@
                 </details>
                 <section class="graph-copy-guide" aria-labelledby="graph-copy-guide-title">
                   <h4 id="graph-copy-guide-title">Use your live Desmos graph</h4>
-                  <ol>
-                    <li>Click <strong>Make graph formulas</strong>. The live Desmos graph loads automatically when the pictures are ready.</li>
-                    <li>Use the picture slider or <strong>Play clip</strong> to move the live graph through the clip, one picture at a time.</li>
-                    <li>Formula copy, <strong>Copy &amp; Open calculator</strong>, and Vid2Plot share links are optional exports. To use copied formulas in a separate calculator, paste them into an empty expression line.</li>
-                    <li>The live graph applies the drawing's x/y bounds automatically. For formulas pasted into a separate calculator, use the bounds shown here if its graph looks blank.</li>
-                    <li>Only for an exported whole-clip formula: set the <strong>f</strong> slider from <strong>1</strong> to the number beside <strong>K</strong>, with a step of <strong>1</strong>, then click its <strong>▶ play button</strong>.</li>
-                  </ol>
-                  <p id="graphCoordinates" class="help">Make the graph formulas to see the exact bounds used by the live graph here.</p>
-                  <p class="help">Ultra / Maximum clips make much bigger formulas. Choose Smoother full clip to keep the duration while sampling fewer frames.</p>
+                  <p class="help">The graph opens automatically. Use the picture slider or <strong>Play clip</strong> to move through it; open the optional tools below only if you need to copy or import graph work.</p>
                 </section>
               </article>
             </div>
-            <section class="import-panel graph-link-panel" aria-labelledby="graph-link-heading">
-              <div><h3 id="graph-link-heading">Open or import a shared graph</h3><p class="help">Paste a shared graph link to open it. Local files are only inspected on your device.</p></div>
-              <div class="graph-link-row"><label class="setting" for="calculatorLink"><span class="setting-title">Shared graph link</span><input id="calculatorLink" type="url" inputmode="url" placeholder="Paste a shared graph link" /></label><button id="openSharedGraph" class="button-secondary" type="button">Open graph</button></div>
-              <p id="calculatorLinkStatus" class="help" role="status" aria-live="polite">To import a shared graph into another graph, copy its link and paste it into an empty expression line in the calculator.</p>
-              <ol class="graph-native-steps"><li>To view a graph, paste its link above and choose <strong>Open graph</strong>.</li><li>To add its expressions to a new graph, open a blank graph in Graph and paste the share link into an empty expression line.</li><li>To add an image, choose <strong>+ Add Item → Image</strong> in Graph, or drag the image into its expression list.</li></ol>
-              <a class="button-secondary graph-open-blank" href="https://www.desmos.com/calculator" target="_blank" rel="noopener noreferrer">Open a blank graphing calculator</a>
-            </section>
-            <section class="import-panel" aria-labelledby="import-heading">
-              <div class="import-heading"><div><h3 id="import-heading">Inspect formulas in a local file</h3><p class="help">Choose JSON containing graph formulas or a text file with one formula per line. This only reads the file here; it does not upload the file to any site.</p></div><label class="button-secondary import-button" for="graphImportFile">Choose file<input id="graphImportFile" type="file" accept=".json,.txt,text/plain,application/json" /></label></div>
-              <label id="graphImportDrop" class="import-drop" for="graphImportFile"><span class="upload-icon" aria-hidden="true">↑</span><span id="graphImportName" class="drop-title">Drop a JSON or formula text file here</span><small>.json or .txt · up to 8 MB · inspected on this device</small></label>
-              <p id="graphImportStatus" class="help" role="status" aria-live="polite">Nothing inspected yet.</p>
-              <textarea id="graphImportPreview" class="import-preview" readonly hidden spellcheck="false" aria-label="Formulas found in the local file"></textarea>
-              <button id="copyImportedFormulas" class="button-secondary" type="button" hidden>Copy graph formulas</button>
-            </section>
+            <details class="export-settings optional-graph-tools">
+              <summary><span>Optional graph tools</span><span class="summary-note">Open or import a graph, inspect a file</span></summary>
+              <section class="import-panel graph-link-panel" aria-labelledby="graph-link-heading">
+                <div><h3 id="graph-link-heading">Open or import a shared graph</h3><p class="help">Paste a shared graph link to open it. Local files are only inspected on your device.</p></div>
+                <div class="graph-link-row"><label class="setting" for="calculatorLink"><span class="setting-title">Shared graph link</span><input id="calculatorLink" type="url" inputmode="url" placeholder="Paste a shared graph link" /></label><button id="openSharedGraph" class="button-secondary" type="button">Open graph</button></div>
+                <p id="calculatorLinkStatus" class="help" role="status" aria-live="polite">To import a shared graph into another graph, copy its link and paste it into an empty expression line in the calculator.</p>
+                <ol class="graph-native-steps"><li>To view a graph, paste its link above and choose <strong>Open graph</strong>.</li><li>To add its expressions to a new graph, open a blank graph in Graph and paste the share link into an empty expression line.</li><li>To add an image, choose <strong>+ Add Item → Image</strong> in Graph, or drag the image into its expression list.</li></ol>
+                <a class="button-secondary graph-open-blank" href="https://www.desmos.com/calculator" target="_blank" rel="noopener noreferrer">Open a blank graphing calculator</a>
+              </section>
+              <section class="import-panel" aria-labelledby="import-heading">
+                <div class="import-heading"><div><h3 id="import-heading">Inspect formulas in a local file</h3><p class="help">Choose JSON containing graph formulas or a text file with one formula per line. This only reads the file here; it does not upload the file to any site.</p></div><label class="button-secondary import-button" for="graphImportFile">Choose file<input id="graphImportFile" type="file" accept=".json,.txt,text/plain,application/json" /></label></div>
+                <label id="graphImportDrop" class="import-drop" for="graphImportFile"><span class="upload-icon" aria-hidden="true">↑</span><span id="graphImportName" class="drop-title">Drop a JSON or formula text file here</span><small>.json or .txt · up to 8 MB · inspected on this device</small></label>
+                <p id="graphImportStatus" class="help" role="status" aria-live="polite">Nothing inspected yet.</p>
+                <textarea id="graphImportPreview" class="import-preview" readonly hidden spellcheck="false" aria-label="Formulas found in the local file"></textarea>
+                <button id="copyImportedFormulas" class="button-secondary" type="button" hidden>Copy graph formulas</button>
+              </section>
+            </details>
             <div id="progress" class="progress" hidden aria-live="polite"><div class="progress-top"><strong>Making your line art…</strong><span id="progressText"></span></div><div class="bar" role="progressbar" aria-label="Making your line art" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="barFill"></div></div><button id="cancel" class="button-text" type="button" hidden>Stop</button></div>
             <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
           </section>
@@ -163,12 +158,16 @@
               <div class="row playback-row"><button id="play" class="button-secondary" type="button">Play clip</button><label class="sr-only" for="scrub">Choose which picture to show in Desmos</label><input id="scrub" type="range" min="0" max="0" value="0" /><span id="frameLabel" class="metrics"></span></div>
               <p id="embeddedCalculatorStatus" class="help" role="status" aria-live="polite">The Desmos graph loads automatically when the pictures are ready.</p>
               <div id="desmosCalculator" aria-label="Live Desmos Graphing Calculator" hidden></div>
-              <div class="export-heading"><div><h3>Copy your graph formulas</h3><p class="help">Pick one picture or the whole clip.</p></div><label class="setting export-mode-label"><span class="sr-only">What should the formulas show?</span><select id="exportMode"><option value="clip" selected>The whole clip</option><option value="frame">This picture only</option></select></label><div class="export-buttons"><button id="copy" class="button-primary" type="button">Copy formulas</button><button id="copyOpenCalculator" class="button-secondary" type="button">Copy &amp; Open calculator</button></div><span id="copyStatus" class="help" role="status" aria-live="polite"></span><span id="calculatorOpenStatus" class="help" role="status" aria-live="polite"></span></div>
-              <textarea id="latex" readonly spellcheck="false" aria-label="Graph formulas to copy"></textarea>
-              <p id="exportNote" class="help export-note"></p>
-              <div class="share-result-panel"><div><h3>Share this ready-to-paste drawing</h3><p class="help">Creates a Vid2Plot link with these exact formulas and setup. It does not include or upload your video.</p></div><button id="createShareLink" class="button-secondary" type="button">Create &amp; copy share link</button></div>
-              <div id="shareLinkOutput" class="share-link-output" hidden><label class="setting" for="shareLink"><span class="setting-title">Shareable result link</span><input id="shareLink" type="url" readonly /></label><button id="copyShareLink" class="button-secondary" type="button">Copy link again</button></div>
-              <p id="shareLinkStatus" class="help" role="status" aria-live="polite"></p>
+              <details class="result-exports">
+                <summary><span>Optional exports</span><span class="summary-note">Copy formulas or create a Vid2Plot link</span></summary>
+                <div class="export-heading"><div><h3>Copy your graph formulas</h3><p class="help">Pick one picture or the whole clip.</p></div><label class="setting export-mode-label"><span class="sr-only">What should the formulas show?</span><select id="exportMode"><option value="clip" selected>The whole clip</option><option value="frame">This picture only</option></select></label><div class="export-buttons"><button id="copy" class="button-primary" type="button">Copy formulas</button><button id="copyOpenCalculator" class="button-secondary" type="button">Copy &amp; Open calculator</button></div><span id="copyStatus" class="help" role="status" aria-live="polite"></span><span id="calculatorOpenStatus" class="help" role="status" aria-live="polite"></span></div>
+                <p id="graphCoordinates" class="help">Make the graph formulas to see the exact bounds used by the live graph here.</p>
+                <textarea id="latex" readonly spellcheck="false" aria-label="Graph formulas to copy"></textarea>
+                <p id="exportNote" class="help export-note"></p>
+                <div class="share-result-panel"><div><h3>Share this ready-to-paste drawing</h3><p class="help">Creates a Vid2Plot link with these exact formulas and setup. It does not include or upload your video.</p></div><button id="createShareLink" class="button-secondary" type="button">Create &amp; copy share link</button></div>
+                <div id="shareLinkOutput" class="share-link-output" hidden><label class="setting" for="shareLink"><span class="setting-title">Shareable result link</span><input id="shareLink" type="url" readonly /></label><button id="copyShareLink" class="button-secondary" type="button">Copy link again</button></div>
+                <p id="shareLinkStatus" class="help" role="status" aria-live="polite"></p>
+              </details>
             </section>
 
       <footer class="page-footer"><span id="build" class="metrics"></span><span>Made for curious minds.</span></footer>

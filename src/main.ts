@@ -376,7 +376,7 @@ function openPreview() {
   if (!clip) return;
   const graphCoordinates = document.getElementById('graphCoordinates');
   if (graphCoordinates) {
-    graphCoordinates.textContent = `The live Desmos graph automatically uses these bounds: x 0 to ${clip.traceW}, y 0 to ${clip.traceH}.`;
+    graphCoordinates.textContent = `Copied formulas use bounds x 0 to ${clip.traceW}, y 0 to ${clip.traceH}; the live Desmos graph applies them automatically.`;
   }
   const scrub = $<HTMLInputElement>('scrub');
   scrub.max = String(clip.frames.length - 1);
