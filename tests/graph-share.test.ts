@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeShareHash, encodeShareHash } from '../src/lib/desmos-share.ts';
+import { decodeShareHash, encodeShareHash } from '../src/lib/graph-share.ts';
 
 const payload = {
   version: 1 as const,
@@ -14,10 +14,16 @@ const payload = {
 
 test('encodes formulas and setup as a URL-safe fragment and round-trips exactly', async () => {
   const hash = await encodeShareHash(payload);
-  assert.match(hash, /^#desmosify=1\.(gzip|json)\.[A-Za-z0-9_-]+$/);
+  assert.match(hash, /^#vid2plot=1\.(gzip|json)\.[A-Za-z0-9_-]+$/);
   assert.equal(hash.includes('+'), false);
   assert.equal(hash.includes('/'), false);
   assert.deepEqual(await decodeShareHash(hash), payload);
+});
+
+test('continues to decode share links created before the Vid2Plot rename', async () => {
+  const current = await encodeShareHash(payload);
+  const legacy = current.replace('#vid2plot=1.', '#desmosify=1.');
+  assert.deepEqual(await decodeShareHash(legacy), payload);
 });
 
 test('ignores unrelated URL fragments', async () => {
@@ -25,9 +31,9 @@ test('ignores unrelated URL fragments', async () => {
 });
 
 test('rejects incomplete, malformed, and oversized share fragments', async () => {
-  await assert.rejects(decodeShareHash('#desmosify=1.gzip'), /incomplete/);
-  await assert.rejects(decodeShareHash('#desmosify=1.gzip.not_valid+base64'), /malformed/);
-  await assert.rejects(decodeShareHash(`#desmosify=1.gzip.${'a'.repeat(100_001)}`), /incomplete/);
+  await assert.rejects(decodeShareHash('#vid2plot=1.gzip'), /incomplete/);
+  await assert.rejects(decodeShareHash('#vid2plot=1.gzip.not_valid+base64'), /malformed/);
+  await assert.rejects(decodeShareHash(`#vid2plot=1.gzip.${'a'.repeat(100_001)}`), /incomplete/);
 });
 
 test('rejects unsupported or invalid payloads', async () => {

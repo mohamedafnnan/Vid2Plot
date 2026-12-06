@@ -1,10 +1,10 @@
-// Desmos expression export: lists of points drawn with polygon(), or a whole clip packed into one pair of lists.
+// graph formula export: lists of points drawn with polygon(), or a whole clip packed into one pair of lists.
 
 import { splitContours } from './trace.ts';
 
 const LIST_LIMIT = 9800;
 const CHUNK_POINTS = 9000;
-const MAX_FRAMES_PER_DESMOS_CHUNK = 40;
+const MAX_FRAMES_PER_GRAPH_CHUNK = 40;
 // Each chunk is its own pair of lists, so fewer frames per chunk means more points per frame.
 const TARGET_POINTS_PER_FRAME = 1200;
 const GAP = 1;
@@ -16,7 +16,7 @@ const list = (values: ArrayLike<number>) => {
   return `\\left[${parts.join(',')}\\right]`;
 };
 
-/** One frame as exact polygon expressions, chunked to stay under Desmos' list limit. */
+/** One frame as exact polygon expressions, chunked to stay under Graph' list limit. */
 export function frameExpressions(pts: Float32Array): string[] {
   const contours = splitContours(pts);
   const lines: string[] = [];
@@ -179,11 +179,11 @@ function packClipChunk(frames: Float32Array[], opts: ClipOptions): { lines: stri
   return { lines: out, dropped };
 }
 
-/** Split long clips into separate Desmos lists so every list stays below LIST_LIMIT. */
+/** Split long clips into separate Graph lists so every list stays below LIST_LIMIT. */
 export function clipExpressions(frames: Float32Array[], opts: ClipOptions): { lines: string[]; dropped: number } {
   const perChunk =
     opts.framesPerChunk ??
-    Math.min(MAX_FRAMES_PER_DESMOS_CHUNK, Math.max(1, Math.floor(Math.min(LIST_LIMIT, opts.budget) / Math.max(100, opts.pointsPerFrame ?? TARGET_POINTS_PER_FRAME))));
+    Math.min(MAX_FRAMES_PER_GRAPH_CHUNK, Math.max(1, Math.floor(Math.min(LIST_LIMIT, opts.budget) / Math.max(100, opts.pointsPerFrame ?? TARGET_POINTS_PER_FRAME))));
   if (frames.length <= perChunk) return packClipChunk(frames, opts);
 
   const chunkCount = Math.ceil(frames.length / perChunk);

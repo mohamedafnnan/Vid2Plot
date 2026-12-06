@@ -3,10 +3,11 @@ type SettingsSnapshot = Record<string, SettingValue>;
 import type { SourceInfo } from './lib/types.ts';
 
 type VideoPreset = 'fidelity' | 'balanced' | 'clean' | 'custom';
-type DesmosPreset = 'balanced' | 'smooth' | 'ultra' | 'custom';
+type GraphPreset = 'balanced' | 'smooth' | 'ultra' | 'custom';
 
-const STORAGE_KEY = 'desmosify-fast.settings.v3';
-const IDS = ['size', 'detail', 'lineWidth', 'threads', 'cutoff', 'curveTolerance', 'smooth', 'grid', 'dedup', 'preserveLines', 'vfr', 'audio', 'frames', 'fps', 'width', 'budget', 'slots', 'ppf', 'videoPreset', 'desmosPreset'] as const;
+const STORAGE_KEY = 'vid2plot.settings.v3';
+const LEGACY_STORAGE_KEY = 'desmosify-fast.settings.v3';
+const IDS = ['size', 'detail', 'lineWidth', 'threads', 'cutoff', 'curveTolerance', 'smooth', 'grid', 'dedup', 'preserveLines', 'vfr', 'audio', 'frames', 'fps', 'width', 'budget', 'slots', 'ppf', 'videoPreset', 'exportPreset'] as const;
 const RANGE_IDS = ['detail', 'cutoff', 'curveTolerance'] as const;
 const VIDEO_PRESET_TEXT: Record<VideoPreset, string> = {
   fidelity: 'Keeps the original size, looks harder for small lines, keeps short outlines, and does not reuse nearby frames. This is the closest structural match, but it is the slowest.',
@@ -14,18 +15,18 @@ const VIDEO_PRESET_TEXT: Record<VideoPreset, string> = {
   clean: 'Uses up to 720p and removes more faint or tiny details. Choose this when busy backgrounds become distracting.',
   custom: 'Your own video settings. Change the size or sliders to make a different look.',
 };
-const DESMOS_PRESET_TEXT: Record<DesmosPreset, string> = {
+const EXPORT_PRESET_TEXT: Record<GraphPreset, string> = {
   balanced: 'Uses up to 40 pictures (about 5 seconds), 400 pixels wide. A good first choice that balances detail and formula size.',
   smooth: 'Uses the whole clip, sampling up to 8 pictures each second and drawing up to 640 pixels wide. Skipping some pictures makes a smaller formula that may play more smoothly.',
   ultra: 'Uses every picture the video reports and its full width. This keeps the most detail, but can make a very large formula that takes longer to make and play. Videos with changing frame speed are sampled at even times.',
-  custom: 'Your own Desmos settings. Change the numbers in Advanced Desmos settings to fine-tune them.',
+  custom: 'Your own Graph settings. Change the numbers in Advanced Graph settings to fine-tune them.',
 };
 const VIDEO_VALUES: Record<Exclude<VideoPreset, 'custom'>, { size: string; detail: string; cutoff: string; smooth: boolean; dedup: boolean; preserveLines: boolean; target?: number }> = {
   fidelity: { size: 'source', detail: '1.5', cutoff: '0.05', smooth: true, dedup: false, preserveLines: true },
   balanced: { size: '720', detail: '1', cutoff: '0.05', smooth: true, dedup: true, preserveLines: false, target: 720 },
   clean: { size: '720', detail: '0.75', cutoff: '0.18', smooth: true, dedup: true, preserveLines: false, target: 720 },
 };
-const DESMOS_VALUES: Record<Exclude<DesmosPreset, 'custom'>, { frames: string; fps: string; width: string; budget: string; slots: string; ppf: string; curveTolerance: string }> = {
+const EXPORT_VALUES: Record<Exclude<GraphPreset, 'custom'>, { frames: string; fps: string; width: string; budget: string; slots: string; ppf: string; curveTolerance: string }> = {
   balanced: { frames: '40', fps: '8', width: '400', budget: '9000', slots: '96', ppf: '1500', curveTolerance: '0.3' },
   smooth: { frames: '720', fps: '8', width: '640', budget: '9000', slots: '96', ppf: '1200', curveTolerance: '0.3' },
   ultra: { frames: '1', fps: '8', width: '640', budget: '9800', slots: '128', ppf: '3000', curveTolerance: '0.3' },
@@ -80,9 +81,9 @@ export function initializeSettingsUI() {
   const dialog = element<HTMLDialogElement>('resetDialog');
   const sizeSelect = element<HTMLSelectElement>('size');
   const videoPreset = element<HTMLSelectElement>('videoPreset');
-  const desmosPreset = element<HTMLSelectElement>('desmosPreset');
+  const exportPreset = element<HTMLSelectElement>('exportPreset');
   const videoHelp = element<HTMLParagraphElement>('videoPresetHelp');
-  const desmosHelp = element<HTMLParagraphElement>('desmosPresetHelp');
+  const graphHelp = element<HTMLParagraphElement>('exportPresetHelp');
   const threadInput = element<HTMLInputElement>('threads');
 
   if (!threadInput.value) threadInput.value = String(Math.max(1, Math.min((navigator.hardwareConcurrency || 4) - 1, 12)));
@@ -102,16 +103,16 @@ export function initializeSettingsUI() {
       ? 'Choose a video first to use a video quality preset.'
       : `${VIDEO_PRESET_TEXT[videoPreset.value as VideoPreset]}${note ? ` ${note}` : ''}`;
   };
-  const showDesmosHelp = () => {
-    desmosHelp.textContent = desmosPreset.value === 'smooth' && !sourceInfo
+  const showGraphHelp = () => {
+    graphHelp.textContent = exportPreset.value === 'smooth' && !sourceInfo
       ? 'Choose a video to use the whole clip. It samples up to 8 pictures each second and skips some pictures to make a smaller formula.'
-      : desmosPreset.value === 'smooth' && sourceInfo
+      : exportPreset.value === 'smooth' && sourceInfo
         ? `Uses the whole ${sourceInfo.duration.toFixed(1)}-second clip, sampling up to ${Math.min(8, sourceInfo.fps).toFixed(1)} pictures each second, at up to ${Math.min(640, sourceInfo.width)} pixels wide. It skips some pictures to make a smaller formula.`
-      : desmosPreset.value === 'ultra' && !sourceInfo
+      : exportPreset.value === 'ultra' && !sourceInfo
       ? 'Choose a video to use every picture the video reports and its full width. This keeps the most detail, but can make a very large formula that takes longer to make and play.'
-      : desmosPreset.value === 'ultra' && sourceInfo
+      : exportPreset.value === 'ultra' && sourceInfo
         ? `Uses all ${Math.round(sourceInfo.frameCount)} pictures reported for this video at ${sourceInfo.fps.toFixed(2)} FPS and the full ${sourceInfo.width}-pixel width. Videos with changing frame speed are sampled at even times. This keeps the most detail, but can make a very large formula that takes longer to make and play.`
-        : DESMOS_PRESET_TEXT[desmosPreset.value as DesmosPreset];
+        : EXPORT_PRESET_TEXT[exportPreset.value as GraphPreset];
   };
 
   const writeSettings = (message: string) => {
@@ -148,8 +149,8 @@ export function initializeSettingsUI() {
     for (const id of RANGE_IDS) updateReadout(id);
     showVideoHelp(useSource ? `This video is ${sourceHeight}p, so it keeps its original size.` : '');
   };
-  const applyDesmosPreset = (preset: Exclude<DesmosPreset, 'custom'>) => {
-    for (const [id, value] of Object.entries(DESMOS_VALUES[preset])) input(id).value = value;
+  const applyGraphPreset = (preset: Exclude<GraphPreset, 'custom'>) => {
+    for (const [id, value] of Object.entries(EXPORT_VALUES[preset])) input(id).value = value;
     if (preset === 'ultra' && sourceInfo) {
       input('frames').value = String(Math.max(1, Math.round(sourceInfo.frameCount)));
       input('fps').value = String(sourceInfo.fps);
@@ -166,13 +167,13 @@ export function initializeSettingsUI() {
     } else if (preset !== 'ultra') {
       (input('width') as HTMLInputElement).max = '640';
     }
-    showDesmosHelp();
+    showGraphHelp();
   };
   const syncForSource = (source: SourceInfo) => {
     sourceHeight = source.height;
     sourceInfo = source;
-    if (desmosPreset.value === 'ultra' || desmosPreset.value === 'smooth') {
-      applyDesmosPreset(desmosPreset.value as 'ultra' | 'smooth');
+    if (exportPreset.value === 'ultra' || exportPreset.value === 'smooth') {
+      applyGraphPreset(exportPreset.value as 'ultra' | 'smooth');
     }
     if (videoPreset.value !== 'custom') {
       applyVideoPreset(videoPreset.value as Exclude<VideoPreset, 'custom'>);
@@ -189,7 +190,7 @@ export function initializeSettingsUI() {
 
   const apply = (values: SettingsSnapshot) => {
     for (const id of IDS) {
-      if (id === 'videoPreset' || id === 'desmosPreset') continue;
+      if (id === 'videoPreset' || id === 'exportPreset') continue;
       const control = input(id);
       const value = values[id];
       if (value === undefined) continue;
@@ -203,43 +204,44 @@ export function initializeSettingsUI() {
       }
     }
     videoPreset.value = String(values.videoPreset ?? 'custom');
-    desmosPreset.value = String(values.desmosPreset ?? 'custom');
-    const oldDesmosPresetMap: Record<string, string> = {
+    exportPreset.value = String(values.exportPreset ?? 'custom');
+    const oldGraphPresetMap: Record<string, string> = {
       medium: 'balanced', small: 'custom', pixels: 'custom', detail: 'custom', long: 'custom',
       full: 'ultra', smooth: 'smooth', ultra: 'ultra',
     };
-    desmosPreset.value = oldDesmosPresetMap[desmosPreset.value] ?? desmosPreset.value;
+    exportPreset.value = oldGraphPresetMap[exportPreset.value] ?? exportPreset.value;
     const oldPresetMap: Record<string, string> = { source: 'fidelity', quality: 'fidelity', detail: 'balanced', '720': 'balanced', '360': 'clean' };
     videoPreset.value = oldPresetMap[videoPreset.value] ?? videoPreset.value;
     if (!['fidelity', 'balanced', 'clean', 'custom'].includes(videoPreset.value)) videoPreset.value = 'custom';
-    if (!['balanced', 'smooth', 'ultra', 'custom'].includes(desmosPreset.value)) desmosPreset.value = 'custom';
+    if (!['balanced', 'smooth', 'ultra', 'custom'].includes(exportPreset.value)) exportPreset.value = 'custom';
     for (const id of RANGE_IDS) updateReadout(id);
     showVideoHelp();
-    showDesmosHelp();
+    showGraphHelp();
   };
 
   try {
-    const savedText = window.localStorage.getItem(STORAGE_KEY);
+    const savedText = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (savedText) {
       const parsed = JSON.parse(savedText) as Record<string, unknown>;
       const saved: SettingsSnapshot = {};
       for (const id of IDS) {
-        const value = parsed[id];
+        const value = parsed[id] ?? (id === 'exportPreset' ? parsed.desmosPreset ?? parsed.graphPreset : undefined);
         if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') saved[id] = String(value);
       }
       audioPreferenceSet = parsed.audioPreferenceSet === true;
       if (!audioPreferenceSet && parsed.audio === false) saved.audio = true;
       apply(saved);
+      if (!window.localStorage.getItem(STORAGE_KEY)) window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, ...saved, exportPreset: saved.exportPreset ?? parsed.desmosPreset ?? parsed.graphPreset }));
       setStatus('Your last choices were brought back from this browser. Your video is never saved.');
     } else {
       setStatus('Your choices save only in this browser. Your video is never saved.');
       showVideoHelp();
-      showDesmosHelp();
+      showGraphHelp();
     }
   } catch {
     setStatus('Your choices save only in this browser. Your video is never saved.');
     showVideoHelp();
-    showDesmosHelp();
+    showGraphHelp();
   }
 
   for (const id of IDS) {
@@ -255,8 +257,8 @@ export function initializeSettingsUI() {
       control.addEventListener('input', () => {
         updateReadout(id as (typeof RANGE_IDS)[number]);
         if (id === 'curveTolerance') {
-          desmosPreset.value = 'custom';
-          showDesmosHelp();
+          exportPreset.value = 'custom';
+          showGraphHelp();
         } else {
           videoPreset.value = 'custom';
           showVideoHelp();
@@ -266,8 +268,8 @@ export function initializeSettingsUI() {
       control.addEventListener('change', () => scheduleSave());
     } else if (['frames', 'fps', 'width', 'budget', 'slots', 'ppf'].includes(id)) {
       control.addEventListener('input', () => {
-        desmosPreset.value = 'custom';
-        showDesmosHelp();
+        exportPreset.value = 'custom';
+        showGraphHelp();
         scheduleSave();
       });
       control.addEventListener('change', () => scheduleSave());
@@ -279,12 +281,12 @@ export function initializeSettingsUI() {
     } else if (id === 'preserveLines') {
       control.addEventListener('change', () => {
         videoPreset.value = 'custom';
-        desmosPreset.value = 'custom';
+        exportPreset.value = 'custom';
         showVideoHelp();
-        showDesmosHelp();
+        showGraphHelp();
         scheduleSave();
       });
-    } else if (id !== 'videoPreset' && id !== 'desmosPreset') control.addEventListener('change', () => scheduleSave());
+    } else if (id !== 'videoPreset' && id !== 'exportPreset') control.addEventListener('change', () => scheduleSave());
   }
   videoPreset.addEventListener('change', () => {
     const value = videoPreset.value as VideoPreset;
@@ -292,10 +294,10 @@ export function initializeSettingsUI() {
     else showVideoHelp();
     scheduleSave();
   });
-  desmosPreset.addEventListener('change', () => {
-    const value = desmosPreset.value as DesmosPreset;
-    if (value !== 'custom') applyDesmosPreset(value);
-    else showDesmosHelp();
+  exportPreset.addEventListener('change', () => {
+    const value = exportPreset.value as GraphPreset;
+    if (value !== 'custom') applyGraphPreset(value);
+    else showGraphHelp();
     scheduleSave();
   });
 

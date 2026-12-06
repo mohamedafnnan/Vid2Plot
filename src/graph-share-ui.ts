@@ -1,11 +1,11 @@
-import { decodeShareHash, encodeShareHash } from './lib/desmos-share.ts';
-import type { DesmosSharePayload } from './lib/desmos-share.ts';
+import { decodeShareHash, encodeShareHash } from './lib/graph-share.ts';
+import type { GraphSharePayload } from './lib/graph-share.ts';
 
-export type CurrentDesmosResult = Omit<DesmosSharePayload, 'version'>;
+export type CurrentGraphResult = Omit<GraphSharePayload, 'version'>;
 
-const DESMOS_CALCULATOR_URL = 'https://www.desmos.com/calculator';
+const GRAPH_CALCULATOR_URL = 'https://www.desmos.com/calculator';
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const snapshotKey = (result: CurrentDesmosResult) => JSON.stringify({ version: 1, ...result });
+const snapshotKey = (result: CurrentGraphResult) => JSON.stringify({ version: 1, ...result });
 
 async function copyText(text: string, textarea: HTMLTextAreaElement | HTMLInputElement): Promise<boolean> {
   try {
@@ -18,21 +18,21 @@ async function copyText(text: string, textarea: HTMLTextAreaElement | HTMLInputE
   }
 }
 
-async function copyAndOpenDesmos(textarea: HTMLTextAreaElement, status: HTMLElement) {
+async function copyAndOpenGraph(textarea: HTMLTextAreaElement, status: HTMLElement) {
   const formulas = textarea.value;
   if (!formulas.trim()) return;
   // Open synchronously during the click gesture so popup blockers are less likely to stop it.
-  window.open(DESMOS_CALCULATOR_URL, '_blank', 'noopener,noreferrer');
+  window.open(GRAPH_CALCULATOR_URL, '_blank', 'noopener,noreferrer');
   const copied = await copyText(formulas, textarea);
   status.textContent = copied
-    ? 'Formulas copied and Desmos opened. In Desmos, click an empty expression line and paste once.'
-    : 'Desmos opened. The formulas are selected here; copy them, then paste once into an empty Desmos expression line.';
+    ? 'Formulas copied and Graph opened. In Graph, click an empty expression line and paste once.'
+    : 'Graph opened. The formulas are selected here; copy them, then paste once into an empty graph formula line.';
 }
 
-export function initializeDesmosShareUI(getCurrentResult: () => CurrentDesmosResult | null) {
+export function initializeGraphShareUI(getCurrentResult: () => CurrentGraphResult | null) {
   const previewFormulas = byId<HTMLTextAreaElement>('latex');
-  const copyOpenDesmos = byId<HTMLButtonElement>('copyOpenDesmos');
-  const copyStatus = byId<HTMLElement>('desmosOpenStatus');
+  const copyOpenCalculator = byId<HTMLButtonElement>('copyOpenCalculator');
+  const copyStatus = byId<HTMLElement>('calculatorOpenStatus');
   const createShareLink = byId<HTMLButtonElement>('createShareLink');
   const shareLinkOutput = byId<HTMLElement>('shareLinkOutput');
   const shareLink = byId<HTMLInputElement>('shareLink');
@@ -49,14 +49,14 @@ export function initializeDesmosShareUI(getCurrentResult: () => CurrentDesmosRes
   const copyCurrentShareLink = byId<HTMLButtonElement>('copyCurrentShareLink');
   let activeLinkSnapshot = '';
 
-  copyOpenDesmos.addEventListener('click', () => void copyAndOpenDesmos(previewFormulas, copyStatus));
-  copyOpenShared.addEventListener('click', () => void copyAndOpenDesmos(sharedFormulas, sharedStatus));
+  copyOpenCalculator.addEventListener('click', () => void copyAndOpenGraph(previewFormulas, copyStatus));
+  copyOpenShared.addEventListener('click', () => void copyAndOpenGraph(sharedFormulas, sharedStatus));
 
   copySharedFormulas.addEventListener('click', async () => {
     const copied = await copyText(sharedFormulas.value, sharedFormulas);
     sharedStatus.textContent = copied
-      ? 'Formulas copied. Open Desmos, click an empty expression line, and paste once.'
-      : 'The formulas are selected. Copy them, then paste into an empty Desmos expression line.';
+      ? 'Formulas copied. Open the graphing calculator, click an empty expression line, and paste once.'
+      : 'The formulas are selected. Copy them, then paste into an empty graph formula line.';
   });
 
   createShareLink.addEventListener('click', async () => {
@@ -94,11 +94,11 @@ export function initializeDesmosShareUI(getCurrentResult: () => CurrentDesmosRes
   copyCurrentShareLink.addEventListener('click', async () => {
     const copied = await copyText(window.location.href, sharedFormulas);
     sharedStatus.textContent = copied
-      ? 'This Desmosify result link was copied.'
+      ? 'This Vid2Plot result link was copied.'
       : 'The formulas are selected. Copy the page URL from your browser’s address bar to share this result link.';
   });
 
-  function invalidateIfChanged(current: CurrentDesmosResult) {
+  function invalidateIfChanged(current: CurrentGraphResult) {
     if (!activeLinkSnapshot || snapshotKey(current) === activeLinkSnapshot) return;
     activeLinkSnapshot = '';
     shareLink.value = '';
@@ -107,25 +107,25 @@ export function initializeDesmosShareUI(getCurrentResult: () => CurrentDesmosRes
   }
 
   async function loadSharedResult() {
-    if (!window.location.hash.startsWith('#desmosify=')) return;
+    if (!window.location.hash.startsWith('#vid2plot=') && !window.location.hash.startsWith('#desmosify=')) return;
     sharedResult.hidden = false;
     byId<HTMLElement>('workspace').hidden = true;
     try {
       const payload = await decodeShareHash(window.location.hash);
       if (!payload) throw new Error('This link does not contain a shared drawing.');
-      sharedTitle.textContent = payload.mode === 'clip' ? 'Ready-to-paste animated drawing' : 'Ready-to-paste Desmos drawing';
+      sharedTitle.textContent = payload.mode === 'clip' ? 'Ready-to-paste animated drawing' : 'Ready-to-paste graph drawing';
       sharedMeta.textContent = payload.mode === 'clip'
         ? `${payload.frameCount} pictures at ${payload.fps} pictures per second · drawing bounds x 0 to ${payload.width}, y 0 to ${payload.height}`
         : `One picture · drawing bounds x 0 to ${payload.width}, y 0 to ${payload.height}`;
       sharedInstructions.textContent = payload.mode === 'clip'
-        ? `Copy & Open Desmos opens a blank graph with these formulas on your clipboard. Paste once into an empty expression line. Set Graph Settings to x: 0 to ${payload.width}, y: 0 to ${payload.height}. Set the f slider to minimum 1, maximum ${payload.frameCount}, step 1, then press play.`
-        : `Copy & Open Desmos opens a blank graph with these formulas on your clipboard. Paste once into an empty expression line, then set Graph Settings to x: 0 to ${payload.width}, y: 0 to ${payload.height}.`;
+        ? `Copy & Open calculator opens a blank graph with these formulas on your clipboard. Paste once into an empty expression line. Set Graph Settings to x: 0 to ${payload.width}, y: 0 to ${payload.height}. Set the f slider to minimum 1, maximum ${payload.frameCount}, step 1, then press play.`
+        : `Copy & Open calculator opens a blank graph with these formulas on your clipboard. Paste once into an empty expression line, then set Graph Settings to x: 0 to ${payload.width}, y: 0 to ${payload.height}.`;
       sharedFormulas.value = payload.formulas;
       sharedFormulas.hidden = false;
       copyOpenShared.disabled = false;
       copySharedFormulas.disabled = false;
       copyCurrentShareLink.disabled = false;
-      sharedStatus.textContent = 'This link contains formulas and graph setup, not the original video. Use Desmos’s Share menu after pasting if you need a native Desmos graph link.';
+      sharedStatus.textContent = 'This link contains formulas and graph setup, not the original video. Use the calculator’s Share menu after pasting if you need a native graph link.';
     } catch (error) {
       sharedTitle.textContent = 'This drawing link could not be opened';
       sharedMeta.textContent = 'The link may be incomplete or too large. Ask the sender for the full link, or return to the converter and make a simpler drawing.';

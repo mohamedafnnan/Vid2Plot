@@ -1,4 +1,4 @@
-// Draws traced polylines in a Desmos-like look: white page, light grid, dark axes, blue strokes.
+// Draws traced polylines in a coordinate-grid look: white page, light grid, dark axes, blue strokes.
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;

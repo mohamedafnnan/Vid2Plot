@@ -1,4 +1,4 @@
-export type DesmosSharePayload = {
+export type GraphSharePayload = {
   version: 1;
   formulas: string;
   mode: 'frame' | 'clip';
@@ -8,15 +8,16 @@ export type DesmosSharePayload = {
   fps: number;
 };
 
-const HASH_PREFIX = 'desmosify=1';
+const HASH_PREFIX = 'vid2plot=1';
+const LEGACY_HASH_PREFIX = 'desmosify=1';
 const MAX_TOKEN_LENGTH = 100_000;
 const MAX_PAYLOAD_BYTES = 1_500_000;
 const MAX_FORMULA_LENGTH = 1_400_000;
 const MAX_TRANSFORMED_BYTES = 1_600_000;
 
-function validatePayload(value: unknown): DesmosSharePayload {
+function validatePayload(value: unknown): GraphSharePayload {
   if (!value || typeof value !== 'object') throw new TypeError('This share link does not contain a drawing.');
-  const payload = value as Partial<DesmosSharePayload>;
+  const payload = value as Partial<GraphSharePayload>;
   if (payload.version !== 1) throw new TypeError('This share link uses an unsupported format.');
   if (typeof payload.formulas !== 'string' || payload.formulas.trim().length === 0 || payload.formulas.length > MAX_FORMULA_LENGTH) {
     throw new TypeError('The formulas in this share link are missing or too large.');
@@ -31,7 +32,7 @@ function validatePayload(value: unknown): DesmosSharePayload {
   if (!Number.isFinite(payload.fps) || payload.fps! <= 0 || payload.fps! > 1_000) {
     throw new TypeError('This share link has an invalid playback speed.');
   }
-  return payload as DesmosSharePayload;
+  return payload as GraphSharePayload;
 }
 
 async function transformBytes(input: Uint8Array, mode: 'compress' | 'decompress'): Promise<Uint8Array> {
@@ -85,7 +86,7 @@ function decodeBase64Url(value: string): Uint8Array {
 }
 
 /** Return a versioned, URL-fragment-safe representation of a result. The original video is never included. */
-export async function encodeShareHash(value: DesmosSharePayload): Promise<string> {
+export async function encodeShareHash(value: GraphSharePayload): Promise<string> {
   const payload = validatePayload(value);
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   if (bytes.byteLength > MAX_PAYLOAD_BYTES) throw new RangeError('This drawing is too large to fit safely in a share link. Try fewer pictures or simpler lines.');
@@ -101,12 +102,12 @@ export async function encodeShareHash(value: DesmosSharePayload): Promise<string
   return `#${HASH_PREFIX}.${codec}.${token}`;
 }
 
-/** Decode a Desmosify share fragment. Unrelated URL fragments return null. */
-export async function decodeShareHash(hash: string): Promise<DesmosSharePayload | null> {
+/** Decode a Vid2Plot share fragment. Unrelated URL fragments return null. */
+export async function decodeShareHash(hash: string): Promise<GraphSharePayload | null> {
   const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
-  if (!fragment.startsWith(`${HASH_PREFIX}.`)) return null;
+  if (!fragment.startsWith(`${HASH_PREFIX}.`) && !fragment.startsWith(`${LEGACY_HASH_PREFIX}.`)) return null;
   const [prefix, codec, token, extra] = fragment.split('.');
-  if (prefix !== HASH_PREFIX || extra !== undefined || !token || token.length > MAX_TOKEN_LENGTH) {
+  if ((prefix !== HASH_PREFIX && prefix !== LEGACY_HASH_PREFIX) || extra !== undefined || !token || token.length > MAX_TOKEN_LENGTH) {
     throw new TypeError('This share link is incomplete. Copy the full link and try again.');
   }
   const bytes = decodeBase64Url(token);

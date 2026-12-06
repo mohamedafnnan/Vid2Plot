@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipExpressions, CLIP_LIST_LIMIT } from '../src/lib/desmos.ts';
+import { clipExpressions, CLIP_LIST_LIMIT } from '../src/lib/graph-export.ts';
 
 function simpleFrame(): Float32Array {
   const points: number[] = [];
@@ -12,7 +12,7 @@ function simpleFrame(): Float32Array {
   return new Float32Array(points);
 }
 
-test('long Desmos clips use bounded lists and a shared full-length frame slider', () => {
+test('long Graph clips use bounded lists and a shared full-length frame slider', () => {
   const frameCount = 2700;
   const { lines } = clipExpressions(Array.from({ length: frameCount }, simpleFrame), { budget: 9800, maxSlots: 128, framesPerChunk: 40 });
 

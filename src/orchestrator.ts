@@ -147,7 +147,7 @@ function startEngine(job: Common, windowed: boolean, onEncodedNeeded: boolean): 
   };
 }
 
-/** Trace frames and hand the polylines back (used for Desmos export + preview). */
+/** Trace frames and hand the polylines back (used for graph export + preview). */
 export async function collectFrames(job: CollectJob): Promise<{ frames: Float32Array[]; stats: RunStats }> {
   const engine = startEngine(job, false, false);
   const slots: (Float32Array | null | undefined)[] = new Array(job.total);

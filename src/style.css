@@ -78,7 +78,7 @@ h2 { margin: 0; color: var(--ink); font-size: 23px; line-height: 1.18; letter-sp
 .preset-block { display: grid; gap: 7px; padding: 14px; border: 1px solid #cfdbf1; border-radius: 13px; background: #f6f8ff; }
 .preset-block > .help { margin: 0; }
 .video-preset-block { margin-bottom: 15px; }
-.desmos-preset-block { grid-column: 1 / -1; width: 100%; border-color: #f0d8d4; background: #fff9f7; }
+.graph-preset-block { grid-column: 1 / -1; width: 100%; border-color: #f0d8d4; background: #fff9f7; }
 .setting { display: grid; align-content: start; gap: 7px; min-width: 0; color: var(--ink); font-size: 14px; font-weight: 700; }
 .setting-title { color: var(--ink); font-weight: 850; }
 input[type='number'], input[type='url'], select, textarea { width: 100%; min-height: 44px; padding: 9px 12px; color: var(--ink); background: #fbfcff; border: 1px solid #c8d3e6; border-radius: 11px; }
@@ -109,9 +109,9 @@ input[type='range'] { min-width: 0; width: 100%; min-height: 28px; margin: 0; cu
 .advanced-toggles { margin-top: 14px; }
 .output-choices { display: grid; gap: 11px; }
 .output-choice { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 14px; border: 1px solid #d8e1f0; border-radius: 15px; background: #fbfcff; }
-.output-choice-desmos { background: #fffcfb; border-color: #f2d8d4; }
+.output-choice-graph { background: #fffcfb; border-color: #f2d8d4; }
 .choice-symbol { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; color: var(--blue); background: var(--blue-soft); font-size: 16px; font-weight: 900; }
-.desmos-symbol { color: #b6473d; background: var(--coral-soft); }
+.graph-symbol { color: #b6473d; background: var(--coral-soft); }
 .choice-copy h3, .export-heading h3 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 900; }
 .choice-copy p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
 button, .button-primary, .button-secondary { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 15px; border: 0; border-radius: 11px; cursor: pointer; text-decoration: none; font-size: 14px; font-weight: 850; transition: background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease; }
@@ -125,18 +125,18 @@ button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .export-settings { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid #f0dfdc; }
 .export-settings { width: 100%; }
 .export-settings > .help { margin: 8px 0 12px; }
-.desmos-copy-guide { grid-column: 1 / -1; padding-top: 13px; border-top: 1px solid #f0dfdc; }
-.desmos-copy-guide h4 { margin: 0 0 7px; color: #9e3930; font-size: 14px; font-weight: 900; }
-.desmos-copy-guide ol { display: grid; gap: 5px; margin: 0; padding-left: 23px; color: var(--ink); font-size: 13px; }
-.desmos-copy-guide li { padding-left: 2px; }
-.desmos-copy-guide a { color: #9e3930; font-weight: 800; }
-.desmos-copy-guide kbd { display: inline-block; padding: 0 5px; border: 1px solid #e4d8d6; border-radius: 4px; background: #fff; font: inherit; font-size: 12px; }
-.desmos-copy-guide > .help { display: block; margin: 7px 0 0; }
+.graph-copy-guide { grid-column: 1 / -1; padding-top: 13px; border-top: 1px solid #f0dfdc; }
+.graph-copy-guide h4 { margin: 0 0 7px; color: #9e3930; font-size: 14px; font-weight: 900; }
+.graph-copy-guide ol { display: grid; gap: 5px; margin: 0; padding-left: 23px; color: var(--ink); font-size: 13px; }
+.graph-copy-guide li { padding-left: 2px; }
+.graph-copy-guide a { color: #9e3930; font-weight: 800; }
+.graph-copy-guide kbd { display: inline-block; padding: 0 5px; border: 1px solid #e4d8d6; border-radius: 4px; background: #fff; font: inherit; font-size: 12px; }
+.graph-copy-guide > .help { display: block; margin: 7px 0 0; }
 .import-panel { display: grid; gap: 10px; margin-top: 14px; padding: 15px; border: 1px solid #d9dff0; border-radius: 15px; background: #f8faff; }
-.desmos-link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
-.desmos-link-panel > .help { margin: 0; }
-.desmos-native-steps { display: grid; gap: 5px; margin: 0; padding-left: 22px; color: var(--ink); font-size: 13px; }
-.desmos-open-blank { width: fit-content; }
+.graph-link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.graph-link-panel > .help { margin: 0; }
+.graph-native-steps { display: grid; gap: 5px; margin: 0; padding-left: 22px; color: var(--ink); font-size: 13px; }
+.graph-open-blank { width: fit-content; }
 .import-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; }
 .import-heading h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 900; }
 .import-heading p { margin: 3px 0 0; }
@@ -228,8 +228,8 @@ textarea { min-height: 180px; resize: vertical; font-family: ui-monospace, SFMon
   .export-mode-label, .export-heading > button { width: 100%; }
   .import-heading { display: grid; }
   .import-button { width: 100%; }
-  .desmos-link-row { grid-template-columns: 1fr; }
-  .desmos-link-row > button, .desmos-open-blank { width: 100%; }
+  .graph-link-row { grid-template-columns: 1fr; }
+  .graph-link-row > button, .graph-open-blank { width: 100%; }
   .import-drop { display: grid; }
   .page-footer { flex-direction: column; gap: 5px; }
 }
@@ -283,7 +283,7 @@ textarea { min-height: 180px; resize: vertical; font-family: ui-monospace, SFMon
 .share-result-panel p { margin: 3px 0 0; }
 .share-link-output { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
 .share-link-output input { min-width: 0; font-size: 12px; }
-#shareLinkStatus, #desmosOpenStatus { margin: 0; }
+#shareLinkStatus, #calculatorOpenStatus { margin: 0; }
 @media (max-width: 680px) {
   .export-buttons, .share-result-panel, .share-link-output { display: grid; grid-template-columns: 1fr; }
   .export-buttons button, .share-result-panel > button, .share-link-output > button, .shared-actions > * { width: 100%; }

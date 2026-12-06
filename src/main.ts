@@ -1,4 +1,4 @@
-import { clipExpressions, frameExpressions } from './lib/desmos.ts';
+import { clipExpressions, frameExpressions } from './lib/graph-export.ts';
 import { DEFAULT_COLOR, FrameRenderer, lineWidthFor } from './lib/draw.ts';
 import { DEFAULT_PROCESS } from './lib/frame.ts';
 import { initializeSettingsUI } from './settings-ui.ts';
@@ -6,9 +6,9 @@ import type { Params, SourceInfo } from './lib/types.ts';
 import { collectFrames, renderVideo } from './orchestrator.ts';
 import type { Progress, RunStats } from './orchestrator.ts';
 import { probe } from './probe.ts';
-import { parseDesmosImport } from './lib/desmos-import.ts';
-import { parseDesmosGraphLink } from './lib/desmos-links.ts';
-import { initializeDesmosShareUI } from './desmos-share-ui.ts';
+import { parseGraphImport } from './lib/graph-import.ts';
+import { parseGraphLink } from './lib/graph-links.ts';
+import { initializeGraphShareUI } from './graph-share-ui.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const num = (id: string) => Number($<HTMLInputElement>(id).value);
@@ -38,7 +38,7 @@ let videoUrl: string | null = null;
 
 type Clip = { frames: Float32Array[]; traceW: number; traceH: number; fps: number };
 let clip: Clip | null = null;
-const desmosSharing = initializeDesmosShareUI(() => clip ? {
+const graphSharing = initializeGraphShareUI(() => clip ? {
   formulas: $<HTMLTextAreaElement>('latex').value,
   mode: $<HTMLSelectElement>('exportMode').value === 'clip' ? 'clip' : 'frame',
   frameCount: clip.frames.length,
@@ -155,78 +155,78 @@ drop.addEventListener('drop', (e) => {
   drop.classList.remove('over');
   void accept(e.dataTransfer?.files[0]);
 });
-const desmosImportFile = $<HTMLInputElement>('desmosImportFile');
-const desmosImportDrop = $<HTMLLabelElement>('desmosImportDrop');
-const desmosImportName = $<HTMLElement>('desmosImportName');
-const desmosImportStatus = $<HTMLParagraphElement>('desmosImportStatus');
-const desmosImportPreview = $<HTMLTextAreaElement>('desmosImportPreview');
+const graphImportFile = $<HTMLInputElement>('graphImportFile');
+const graphImportDrop = $<HTMLLabelElement>('graphImportDrop');
+const graphImportName = $<HTMLElement>('graphImportName');
+const graphImportStatus = $<HTMLParagraphElement>('graphImportStatus');
+const graphImportPreview = $<HTMLTextAreaElement>('graphImportPreview');
 const copyImportedFormulas = $<HTMLButtonElement>('copyImportedFormulas');
-const desmosGraphLink = $<HTMLInputElement>('desmosGraphLink');
-const openDesmosGraph = $<HTMLButtonElement>('openDesmosGraph');
-const desmosGraphLinkStatus = $<HTMLParagraphElement>('desmosGraphLinkStatus');
+const calculatorLink = $<HTMLInputElement>('calculatorLink');
+const openSharedGraph = $<HTMLButtonElement>('openSharedGraph');
+const calculatorLinkStatus = $<HTMLParagraphElement>('calculatorLinkStatus');
 let inspectedFormulaText = '';
-function openSharedDesmosGraph() {
-  const url = parseDesmosGraphLink(desmosGraphLink.value);
+function handleOpenSharedGraph() {
+  const url = parseGraphLink(calculatorLink.value);
   if (!url) {
-    desmosGraphLinkStatus.textContent = 'Paste an HTTPS Desmos Graphing Calculator share link, such as https://www.desmos.com/calculator/…';
+    calculatorLinkStatus.textContent = 'Paste an HTTPS share link from the supported graphing calculator.';
     return;
   }
   window.open(url, '_blank', 'noopener,noreferrer');
-  desmosGraphLinkStatus.textContent = 'Opened the shared graph in a new tab. To add it to another graph, paste its link into an empty expression line there.';
+  calculatorLinkStatus.textContent = 'Opened the shared graph in a new tab. To add it to another graph, paste its link into an empty expression line there.';
 }
-openDesmosGraph.addEventListener('click', openSharedDesmosGraph);
-desmosGraphLink.addEventListener('keydown', (event) => {
+openSharedGraph.addEventListener('click', handleOpenSharedGraph);
+calculatorLink.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
     event.preventDefault();
-    openSharedDesmosGraph();
+    handleOpenSharedGraph();
   }
 });
-async function inspectDesmosFile(candidate: File | undefined) {
+async function inspectGraphFile(candidate: File | undefined) {
   if (!candidate) return;
-  desmosImportFile.value = '';
-  desmosImportName.textContent = candidate.name;
-  desmosImportStatus.textContent = 'Reading your file…';
+  graphImportFile.value = '';
+  graphImportName.textContent = candidate.name;
+  graphImportStatus.textContent = 'Reading your file…';
   inspectedFormulaText = '';
   copyImportedFormulas.hidden = true;
-  desmosImportPreview.hidden = true;
+  graphImportPreview.hidden = true;
   try {
-    const parsed = parseDesmosImport(await candidate.text(), candidate.name);
+    const parsed = parseGraphImport(await candidate.text(), candidate.name);
     const bounds = parsed.viewport
       ? `bounds x ${parsed.viewport.xmin} to ${parsed.viewport.xmax}, y ${parsed.viewport.ymin} to ${parsed.viewport.ymax}`
       : 'no graph bounds found';
     const sliderText = parsed.sliders.length ? `sliders/variables: ${parsed.sliders.join(', ')}` : 'no simple slider definitions found';
     const warningText = parsed.warnings.length ? ` ${parsed.warnings.join(' ')}` : '';
-    desmosImportStatus.textContent = `Found ${parsed.expressions.length} formula${parsed.expressions.length === 1 ? '' : 's'} · ${bounds} · ${sliderText}.${warningText} This file has only been inspected here.`;
+    graphImportStatus.textContent = `Found ${parsed.expressions.length} formula${parsed.expressions.length === 1 ? '' : 's'} · ${bounds} · ${sliderText}.${warningText} This file has only been inspected here.`;
     inspectedFormulaText = parsed.expressions.map((expression) => expression.latex).join('\n');
-    desmosImportPreview.value = inspectedFormulaText;
-    desmosImportPreview.hidden = false;
+    graphImportPreview.value = inspectedFormulaText;
+    graphImportPreview.hidden = false;
     copyImportedFormulas.hidden = false;
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'The browser could not read this file.';
-    desmosImportStatus.textContent = reason;
+    graphImportStatus.textContent = reason;
     inspectedFormulaText = '';
-    desmosImportPreview.value = '';
-    desmosImportPreview.hidden = true;
+    graphImportPreview.value = '';
+    graphImportPreview.hidden = true;
     copyImportedFormulas.hidden = true;
   }
 }
-desmosImportFile.addEventListener('change', () => void inspectDesmosFile(desmosImportFile.files?.[0]));
-desmosImportDrop.addEventListener('dragover', (e) => (e.preventDefault(), desmosImportDrop.classList.add('over')));
-desmosImportDrop.addEventListener('dragleave', () => desmosImportDrop.classList.remove('over'));
-desmosImportDrop.addEventListener('drop', (e) => {
+graphImportFile.addEventListener('change', () => void inspectGraphFile(graphImportFile.files?.[0]));
+graphImportDrop.addEventListener('dragover', (e) => (e.preventDefault(), graphImportDrop.classList.add('over')));
+graphImportDrop.addEventListener('dragleave', () => graphImportDrop.classList.remove('over'));
+graphImportDrop.addEventListener('drop', (e) => {
   e.preventDefault();
-  desmosImportDrop.classList.remove('over');
-  void inspectDesmosFile(e.dataTransfer?.files[0]);
+  graphImportDrop.classList.remove('over');
+  void inspectGraphFile(e.dataTransfer?.files[0]);
 });
 copyImportedFormulas.addEventListener('click', async () => {
   if (!inspectedFormulaText) return;
   try {
     await navigator.clipboard.writeText(inspectedFormulaText);
-    desmosImportStatus.textContent = 'Copied the formulas. Open Desmos, click an empty expression line, and paste.';
+    graphImportStatus.textContent = 'Copied the formulas. Open the graphing calculator, click an empty expression line, and paste.';
   } catch {
-    desmosImportPreview.focus();
-    desmosImportPreview.select();
-    desmosImportStatus.textContent = 'Automatic copy was blocked. The formulas are selected; copy them and paste into an empty Desmos expression line.';
+    graphImportPreview.focus();
+    graphImportPreview.select();
+    graphImportStatus.textContent = 'Automatic copy was blocked. The formulas are selected; copy them and paste into an empty graph formula line.';
   }
 });
 $<HTMLInputElement>('cutoff').addEventListener('input', () => {
@@ -310,11 +310,11 @@ function showResult(blob: Blob, stats: RunStats, total: number) {
   if (videoUrl) URL.revokeObjectURL(videoUrl);
   videoUrl = URL.createObjectURL(blob);
   const ext = blob.type.includes('webm') ? 'webm' : 'mp4';
-  const base = (file?.name ?? 'desmos').replace(/\.[^.]+$/, '');
+  const base = (file?.name ?? 'graph').replace(/\.[^.]+$/, '');
   $<HTMLVideoElement>('video').src = videoUrl;
   const a = $<HTMLAnchorElement>('download');
   a.href = videoUrl;
-  a.download = `${base} (desmos).${ext}`;
+  a.download = `${base} (graph).${ext}`;
   $('stats').textContent = statsLine(stats, total, lastGrid, lastAudio);
   $<HTMLElement>('result').hidden = false;
   const resultHeading = $<HTMLHeadingElement>('result-heading');
@@ -325,7 +325,7 @@ function showResult(blob: Blob, stats: RunStats, total: number) {
 
 async function runConvert() {
   if (!file || !info) return;
-  const fullSource = $<HTMLSelectElement>('desmosPreset').value === 'ultra';
+  const fullSource = $<HTMLSelectElement>('exportPreset').value === 'ultra';
   const fps = fullSource ? info.fps : Math.min(num('fps'), info.fps);
   const traceW = Math.max(48, num('width'));
   const traceH = Math.max(48, Math.round((traceW * info.height) / info.width));
@@ -351,12 +351,12 @@ async function runConvert() {
     clip = { frames, traceW, traceH, fps };
     clipSerial++;
     openPreview();
-    showNotice('Your Desmos drawing is ready. Preview it, then copy the formulas into Desmos.');
+    showNotice('Your graph formulas are ready. Preview them, then copy them into the graphing calculator.');
   } catch (error) {
     if ((error as DOMException).name === 'AbortError') showNotice('Stopped. Your original video is safe.');
     else {
-      console.error('Making the Desmos drawing failed:', error);
-      showNotice('We could not make this Desmos drawing. Try fewer pictures or a smaller drawing width.', true);
+      console.error('Making the graph drawing failed:', error);
+      showNotice('We could not make this graph drawing. Try fewer pictures or a smaller drawing width.', true);
     }
   } finally {
     progressBox.hidden = true;
@@ -366,9 +366,9 @@ async function runConvert() {
 
 function openPreview() {
   if (!clip) return;
-  const desmosCoordinates = document.getElementById('desmosCoordinates');
-  if (desmosCoordinates) {
-    desmosCoordinates.textContent = `For this drawing, set the wrench Graph Settings bounds to x: 0 to ${clip.traceW}, y: 0 to ${clip.traceH}.`;
+  const graphCoordinates = document.getElementById('graphCoordinates');
+  if (graphCoordinates) {
+    graphCoordinates.textContent = `For this drawing, set the wrench Graph Settings bounds to x: 0 to ${clip.traceW}, y: 0 to ${clip.traceH}.`;
   }
   const canvas = $<HTMLCanvasElement>('canvas');
   const pw = 720;
@@ -417,17 +417,17 @@ function refreshExport() {
       exportCache = {
         key,
         text: lines.join('\n'),
-        note: `Paste into Desmos, then move the f slider from 1 to ${clip.frames.length} to play the clip.${dropped ? ` ${dropped} small shapes were skipped to fit.` : ''}`,
+        note: `Paste into the graphing calculator, then move the f slider from 1 to ${clip.frames.length} to play the clip.${dropped ? ` ${dropped} small shapes were skipped to fit.` : ''}`,
       };
     }
     ({ text, note } = exportCache);
   } else {
     text = frameExpressions(clip.frames[frameIndex]).join('\n');
-    note = 'Paste these formulas into Desmos to draw this picture.';
+    note = 'Paste these formulas into the graphing calculator to draw this picture.';
   }
   const area = $<HTMLTextAreaElement>('latex');
   if (area.value !== text) area.value = text;
-  desmosSharing.invalidateIfChanged({
+  graphSharing.invalidateIfChanged({
     formulas: text,
     mode: mode === 'clip' ? 'clip' : 'frame',
     frameCount: clip.frames.length,
@@ -467,7 +467,7 @@ $('copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(text);
     $('copy').textContent = 'Copied';
-    $('copyStatus').textContent = 'Formulas copied. Paste them into Desmos.';
+    $('copyStatus').textContent = 'Formulas copied. Paste them into the graphing calculator.';
   } catch {
     $<HTMLTextAreaElement>('latex').select();
     $('copy').textContent = 'Copy formulas';

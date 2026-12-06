@@ -6,9 +6,9 @@ export type ImportedExpression = {
   hidden?: boolean;
 };
 
-export type DesmosImport = {
+export type GraphImport = {
   filename: string;
-  format: 'desmos-json' | 'json-expressions' | 'plain-text';
+  format: 'graph-json' | 'json-expressions' | 'plain-text';
   expressions: ImportedExpression[];
   viewport: { xmin: number; xmax: number; ymin: number; ymax: number } | null;
   sliders: string[];
@@ -22,7 +22,7 @@ function asNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function viewportFrom(value: unknown): DesmosImport['viewport'] {
+function viewportFrom(value: unknown): GraphImport['viewport'] {
   if (!value || typeof value !== 'object') return null;
   const source = value as Record<string, unknown>;
   const xmin = asNumber(source.xmin);
@@ -68,7 +68,7 @@ function uniqueExpressions(expressions: ImportedExpression[]): ImportedExpressio
   });
 }
 
-function findViewport(value: unknown, depth = 0): DesmosImport['viewport'] {
+function findViewport(value: unknown, depth = 0): GraphImport['viewport'] {
   if (depth > 8 || value === null || typeof value !== 'object') return null;
   if (Array.isArray(value)) {
     for (const item of value) {
@@ -96,26 +96,26 @@ function sliderNames(expressions: ImportedExpression[]): string[] {
   return [...names];
 }
 
-export function parseDesmosImport(text: string, filename = 'import.txt'): DesmosImport {
+export function parseGraphImport(text: string, filename = 'import.txt'): GraphImport {
   if (new TextEncoder().encode(text).byteLength > MAX_IMPORT_BYTES) throw new Error('That file is larger than 8 MB. Choose a smaller JSON or text file.');
   const warnings: string[] = [];
   const trimmed = text.trim();
   if (!trimmed) throw new Error('The selected file is empty.');
-  let format: DesmosImport['format'] = 'plain-text';
+  let format: GraphImport['format'] = 'plain-text';
   let expressions: ImportedExpression[] = [];
-  let viewport: DesmosImport['viewport'] = null;
+  let viewport: GraphImport['viewport'] = null;
   let parsedJson = false;
   try {
     const parsed: unknown = JSON.parse(trimmed);
     parsedJson = true;
-    format = parsed && typeof parsed === 'object' && 'expressions' in parsed ? 'desmos-json' : 'json-expressions';
+    format = parsed && typeof parsed === 'object' && 'expressions' in parsed ? 'graph-json' : 'json-expressions';
     collectExpressions(parsed, expressions);
     viewport = findViewport(parsed);
   } catch {
-    // Desmos formulas are also commonly saved as one formula per line.
+    // graph formulas are also commonly saved as one formula per line.
   }
   if (expressions.length === 0) {
-    if (parsedJson) throw new Error('No Desmos formulas were found. Use JSON with formula fields or a text file with one formula per line.');
+    if (parsedJson) throw new Error('No graph formulas were found. Use JSON with formula fields or a text file with one formula per line.');
     expressions = trimmed
       .split(/\r?\n/)
       .map((line) => line.trim())
@@ -124,7 +124,7 @@ export function parseDesmosImport(text: string, filename = 'import.txt'): Desmos
     format = 'plain-text';
   }
   expressions = uniqueExpressions(expressions);
-  if (expressions.length === 0) throw new Error('No Desmos formulas were found. Use JSON with formula fields or a text file with one formula per line.');
+  if (expressions.length === 0) throw new Error('No graph formulas were found. Use JSON with formula fields or a text file with one formula per line.');
   if (!viewport) warnings.push('No graph bounds were found in this file.');
   const hidden = expressions.filter((expression) => expression.hidden).length;
   if (hidden) warnings.push(`The file contains ${hidden} hidden expression${hidden === 1 ? '' : 's'}.`);

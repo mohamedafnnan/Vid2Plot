@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipExpressions } from '../src/lib/desmos.ts';
+import { clipExpressions } from '../src/lib/graph-export.ts';
 
 // Frame i is two polylines whose x-coordinates are i*10 and i*10+5, so a frame can be identified from its points.
 function frames(n: number): Float32Array[] {
@@ -15,7 +15,7 @@ function parseList(line: string): number[] {
   return inner.split(',').map((v) => (v.trim() === '0/0' ? NaN : Number(v)));
 }
 
-/** Evaluate the first X value each slot would plot at slider position f, the way Desmos would. */
+/** Evaluate the first X value each slot would plot at slider position f, the way Graph would. */
 function plottedStarts(lines: string[], f: number): number[] {
   const lists = new Map<string, number[]>();
   for (const line of lines) {
@@ -32,7 +32,7 @@ function plottedStarts(lines: string[], f: number): number[] {
     const start = ref[2].split('...')[0];
     const m = start.match(/\\left\(f-(\d+)\\right\)\\cdot (\d+)\+(\d+)/);
     assert.ok(m, `cannot parse index expression: ${start}`);
-    const index = (f - Number(m[1])) * Number(m[2]) + Number(m[3]); // Desmos lists are 1-based
+    const index = (f - Number(m[1])) * Number(m[2]) + Number(m[3]); // Graph lists are 1-based
     out.push(lists.get('X' + (ref[1] ?? ''))![index - 1]);
   }
   return out.filter((v) => !Number.isNaN(v));
@@ -52,7 +52,7 @@ for (const count of [12, 40, 41, 100, 130]) {
   });
 }
 
-import { frameExpressions } from '../src/lib/desmos.ts';
+import { frameExpressions } from '../src/lib/graph-export.ts';
 
 test('single-frame export draws open lines without polygon fill or closing edge', () => {
   const pts = new Float32Array([0, 0, 10, 0, 10, 10, NaN, NaN, 20, 20, 30, 30]);
