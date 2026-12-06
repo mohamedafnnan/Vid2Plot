@@ -10,6 +10,7 @@ import { parseGraphImport } from './lib/graph-import.ts';
 import { parseGraphLink } from './lib/graph-links.ts';
 import { initializeGraphShareUI } from './graph-share-ui.ts';
 import { initializeEmbeddedCalculatorUI } from './embedded-calculator.ts';
+import { playbackFrameIndex } from './lib/playback-clock.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const num = (id: string) => Number($<HTMLInputElement>(id).value);
@@ -39,14 +40,18 @@ let videoUrl: string | null = null;
 
 type Clip = { frames: Float32Array[]; traceW: number; traceH: number; fps: number };
 let clip: Clip | null = null;
-const graphSharing = initializeGraphShareUI(() => clip ? {
-  formulas: $<HTMLTextAreaElement>('latex').value,
-  mode: $<HTMLSelectElement>('exportMode').value === 'clip' ? 'clip' : 'frame',
-  frameCount: clip.frames.length,
-  width: clip.traceW,
-  height: clip.traceH,
-  fps: clip.fps,
-} : null);
+const graphSharing = initializeGraphShareUI(() => {
+  if (!clip) return null;
+  refreshExport();
+  return {
+    formulas: $<HTMLTextAreaElement>('latex').value,
+    mode: $<HTMLSelectElement>('exportMode').value === 'clip' ? 'clip' : 'frame',
+    frameCount: clip.frames.length,
+    width: clip.traceW,
+    height: clip.traceH,
+    fps: clip.fps,
+  };
+});
 let frameIndex = 0;
 let clipSerial = 0;
 const embeddedCalculator = initializeEmbeddedCalculatorUI(() => clip ? {
@@ -57,7 +62,7 @@ const embeddedCalculator = initializeEmbeddedCalculatorUI(() => clip ? {
   total: clip.frames.length,
   revision: clipSerial,
 } : null);
-let timer: number | null = null;
+let playbackRaf: number | null = null;
 
 $<HTMLInputElement>('threads').value = String(Math.max(1, Math.min((navigator.hardwareConcurrency || 4) - 1, 12)));
 const settingsUi = initializeSettingsUI();
@@ -389,11 +394,11 @@ function openPreview() {
   previewHeading.focus();
 }
 
-function paint() {
+function paint(updateExport = true) {
   if (!clip) return;
   $<HTMLInputElement>('scrub').value = String(frameIndex);
   $('frameLabel').textContent = `Picture ${frameIndex + 1} of ${clip.frames.length}`;
-  refreshExport();
+  if (updateExport || $<HTMLSelectElement>('exportMode').value === 'frame') refreshExport();
   embeddedCalculator.frameChanged();
 }
 
@@ -433,20 +438,32 @@ function refreshExport() {
 }
 
 function stopPlayback() {
-  if (timer !== null) clearInterval(timer);
-  timer = null;
+  if (playbackRaf !== null) cancelAnimationFrame(playbackRaf);
+  playbackRaf = null;
   $('play').textContent = 'Play clip';
 }
 
 $('play').addEventListener('click', () => {
-  if (timer !== null) return stopPlayback();
+  if (playbackRaf !== null) return stopPlayback();
   if (!clip) return;
   $('play').textContent = 'Pause clip';
-  timer = window.setInterval(() => {
-    if (!clip) return;
-    frameIndex = (frameIndex + 1) % clip.frames.length;
-    paint();
-  }, Math.max(40, 1000 / clip.fps));
+  const startTime = performance.now();
+  const startFrame = frameIndex;
+  const runId = clipSerial;
+  // Keep real-time pacing; skip overdue pictures rather than letting Desmos redraws make the clip fall behind.
+  const advance = (now: number) => {
+    if (!clip || runId !== clipSerial) {
+      stopPlayback();
+      return;
+    }
+    const nextFrame = playbackFrameIndex(startFrame, now - startTime, clip.fps, clip.frames.length);
+    if (nextFrame !== frameIndex) {
+      frameIndex = nextFrame;
+      paint(false);
+    }
+    playbackRaf = requestAnimationFrame(advance);
+  };
+  playbackRaf = requestAnimationFrame(advance);
 });
 $<HTMLInputElement>('scrub').addEventListener('input', () => {
   frameIndex = num('scrub');
@@ -454,6 +471,7 @@ $<HTMLInputElement>('scrub').addEventListener('input', () => {
 });
 $('exportMode').addEventListener('change', refreshExport);
 $('copy').addEventListener('click', async () => {
+  refreshExport();
   const text = $<HTMLTextAreaElement>('latex').value;
   try {
     await navigator.clipboard.writeText(text);
