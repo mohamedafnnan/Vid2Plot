@@ -168,6 +168,12 @@
               <div class="share-result-panel"><div><h3>Share this ready-to-paste drawing</h3><p class="help">Creates a Vid2Plot link with these exact formulas and setup. It does not include or upload your video.</p></div><button id="createShareLink" class="button-secondary" type="button">Create &amp; copy share link</button></div>
               <div id="shareLinkOutput" class="share-link-output" hidden><label class="setting" for="shareLink"><span class="setting-title">Shareable result link</span><input id="shareLink" type="url" readonly /></label><button id="copyShareLink" class="button-secondary" type="button">Copy link again</button></div>
               <p id="shareLinkStatus" class="help" role="status" aria-live="polite"></p>
+              <section class="embedded-calculator-panel" aria-labelledby="embedded-calculator-title">
+                <div class="embedded-calculator-copy"><h3 id="embedded-calculator-title">Try your picture in the interactive calculator</h3><p class="help">Show the selected picture in a calculator from Desmos. Turn on syncing if you want it to follow the preview while it plays.</p></div>
+                <div class="embedded-calculator-controls"><button id="loadEmbeddedCalculator" class="button-secondary" type="button">Show selected picture</button><label class="embedded-sync"><input id="syncEmbeddedPlayback" type="checkbox" /><span>Update while it plays</span></label></div>
+                <p id="embeddedCalculatorStatus" class="help" role="status" aria-live="polite">The calculator loads from Desmos when you open it.</p>
+                <div id="desmosCalculator" aria-label="Embedded graphing calculator" hidden></div>
+              </section>
             </section>
 
       <footer class="page-footer"><span id="build" class="metrics"></span><span>Made for curious minds.</span></footer>

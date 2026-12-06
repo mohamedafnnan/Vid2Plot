@@ -37,6 +37,7 @@ For every frame, Vid2Plot:
 - **Current picture:** exports the previewed picture as point lists and `polygon()` expressions.
 - **Whole clip:** exports an animated drawing. Paste the formulas into the compatible calculator, set the `f` slider from `1` to `K` with a step of `1`, and press play beside `f`. Long animations are divided into manageable formula sections while retaining one slider for the full clip.
 - **Copy & Open calculator:** copies the selected formulas and opens a blank graph. Paste once into an empty expression line; browsers do not let Vid2Plot paste into another site automatically.
+- **Embedded calculator:** loads Desmos Graphing Calculator API v1.12 only when opened and shows the currently selected traced picture. Optional syncing follows the preview during playback; it is not a screenshot-to-video export.
 - **Share link:** creates a Vid2Plot URL with compressed formulas and setup, without including the original video. It is a Vid2Plot result link, not a native graph link. After pasting, use the calculator's share option if you need a native graph link.
 - **Smoother full clip:** keeps the source duration while sampling at up to 8 pictures per second and capping trace width at 640 pixels. It may be easier to play but skips some source frames and has less fine detail.
 - **Ultra / Maximum:** uses the source-reported frame count and average frame rate at the source video width. It can create a very large graph that takes longer to paste, calculate, or animate. Variable-frame-rate clips are sampled at even timestamps.
@@ -71,6 +72,10 @@ npm test
 
 The `.github/workflows/deploy.yml` workflow builds and publishes the site to GitHub Pages on every push to `main`.
 
+### Desmos API setup
+
+The embedded calculator needs `VITE_DESMOS_API_KEY` at build time. For local development, put it in `.env.local`; that file is ignored by Git. For GitHub Pages, add a repository Actions secret named `DESMOS_API_KEY`. The workflow passes it to Vite for the build. A client-side Desmos key is visible to site visitors in the published page, so use only a key approved for this public embed and keep its value out of tracked files. If the secret is not set, the embedded-calculator button stays disabled and formula copying still works.
+
 ## Code map
 
 | File | Role |
@@ -82,6 +87,7 @@ The `.github/workflows/deploy.yml` workflow builds and publishes the site to Git
 | `src/lib/graph-export.ts` | Graph formula export |
 | `src/lib/graph-share.ts` | Compressed, validated Vid2Plot share-link payloads |
 | `src/graph-share-ui.ts` | Copy/open calculator and shared-result UI |
+| `src/embedded-calculator.ts` | Lazy-loaded Desmos API frame preview |
 | `src/pipeline.worker.ts` | Decode a chunk of frames and trace them |
 | `src/encode.worker.ts` | Draw frames in order and encode the video |
 | `src/orchestrator.ts` | Worker pool, chunk scheduling, backpressure |

@@ -9,6 +9,7 @@ import { probe } from './probe.ts';
 import { parseGraphImport } from './lib/graph-import.ts';
 import { parseGraphLink } from './lib/graph-links.ts';
 import { initializeGraphShareUI } from './graph-share-ui.ts';
+import { initializeEmbeddedCalculatorUI } from './embedded-calculator.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const num = (id: string) => Number($<HTMLInputElement>(id).value);
@@ -47,6 +48,15 @@ const graphSharing = initializeGraphShareUI(() => clip ? {
   fps: clip.fps,
 } : null);
 let frameIndex = 0;
+let clipSerial = 0;
+const embeddedCalculator = initializeEmbeddedCalculatorUI(() => clip ? {
+  points: clip.frames[frameIndex],
+  width: clip.traceW,
+  height: clip.traceH,
+  index: frameIndex,
+  total: clip.frames.length,
+  revision: clipSerial,
+} : null);
 let timer: number | null = null;
 let previewRenderer: FrameRenderer | null = null;
 
@@ -400,10 +410,10 @@ function paint() {
   $<HTMLInputElement>('scrub').value = String(frameIndex);
   $('frameLabel').textContent = `Picture ${frameIndex + 1} of ${clip.frames.length}`;
   refreshExport();
+  embeddedCalculator.frameChanged();
 }
 
 let exportCache: { key: string; text: string; note: string } | null = null;
-let clipSerial = 0;
 
 function refreshExport() {
   if (!clip) return;
