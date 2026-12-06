@@ -173,7 +173,7 @@ button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .small-note { margin: 0 4px; color: var(--muted); font-size: 12px; }
 .result-card, .preview-card { display: grid; gap: 14px; margin-top: 18px; }
 .result-card[hidden], .preview-card[hidden] { display: none; }
-.result-card video, .preview-card canvas { display: block; width: 100%; max-height: 560px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.result-card video { display: block; width: 100%; max-height: 560px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 .row { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
 .result-row { align-items: flex-start; }
 .metrics { color: var(--muted); font-size: 12px; }
@@ -289,17 +289,9 @@ textarea { min-height: 180px; resize: vertical; font-family: ui-monospace, SFMon
   .export-buttons button, .share-result-panel > button, .share-link-output > button, .shared-actions > * { width: 100%; }
 }
 
-.embedded-calculator-panel { display: grid; gap: 11px; margin-top: 14px; padding: 15px; border: 1px solid #cfdbf1; border-radius: 15px; background: #f8faff; }
-.embedded-calculator-copy h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 900; }
-.embedded-calculator-copy p { margin: 3px 0 0; }
-.embedded-calculator-controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.embedded-sync { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 750; cursor: pointer; }
-.embedded-sync input { width: 18px; height: 18px; margin: 0; }
 #embeddedCalculatorStatus { margin: 0; }
-#desmosCalculator { width: 100%; height: clamp(360px, 55vw, 600px); overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+#desmosCalculator { width: 100%; height: clamp(520px, 62vw, 720px); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 #desmosCalculator[hidden] { display: none; }
 @media (max-width: 680px) {
-  .embedded-calculator-controls { display: grid; grid-template-columns: 1fr; align-items: stretch; }
-  .embedded-calculator-controls > button { width: 100%; }
-  #desmosCalculator { height: 480px; }
+  #desmosCalculator { height: 500px; }
 }

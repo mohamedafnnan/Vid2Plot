@@ -30,8 +30,6 @@ const API_KEY = import.meta.env.VITE_DESMOS_API_KEY?.trim() ?? '';
 let scriptPromise: Promise<void> | null = null;
 
 export function initializeEmbeddedCalculatorUI(getFrame: () => EmbeddedFrame | null) {
-  const loadButton = document.getElementById('loadEmbeddedCalculator') as HTMLButtonElement;
-  const followPlayback = document.getElementById('syncEmbeddedPlayback') as HTMLInputElement;
   const status = document.getElementById('embeddedCalculatorStatus') as HTMLParagraphElement;
   const container = document.getElementById('desmosCalculator') as HTMLDivElement;
 
@@ -43,9 +41,7 @@ export function initializeEmbeddedCalculatorUI(getFrame: () => EmbeddedFrame | n
   let scheduled = false;
 
   if (!API_KEY) {
-    loadButton.disabled = true;
-    followPlayback.disabled = true;
-    status.textContent = 'The interactive calculator is not enabled in this build. You can still copy the formulas below.';
+    status.textContent = 'The live Desmos graph is not available in this build. You can still copy the formulas below.';
   }
 
   function loadApi(): Promise<void> {
@@ -96,15 +92,18 @@ export function initializeEmbeddedCalculatorUI(getFrame: () => EmbeddedFrame | n
   }
 
   async function renderCurrentFrame() {
-    const requested = getFrame();
-    if (!requested || !API_KEY) return;
-    loadButton.disabled = true;
-    status.textContent = calculator ? 'Updating the graph…' : 'Loading the graphing calculator…';
+    if (!getFrame()) return;
+    if (!API_KEY) {
+      status.textContent = 'The live Desmos graph is not available in this build. You can still copy the formulas below.';
+      return;
+    }
+    status.textContent = calculator ? 'Updating the Desmos graph…' : 'Loading the Desmos Graphing Calculator…';
     try {
       const instance = await ensureCalculator();
 
-      // The preview may have moved while the external script was loading; always use the latest selection.
-      const frame = getFrame() ?? requested;
+      // The selection can change while the external script is loading; render the latest frame.
+      const frame = getFrame();
+      if (!frame) return;
       const lines = frameExpressions(frame.points);
       const expressions = lines.map((latex, i) => ({ id: `vid2plot_${i}`, latex }));
       instance.withHistoryReplacement(() => {
@@ -117,16 +116,14 @@ export function initializeEmbeddedCalculatorUI(getFrame: () => EmbeddedFrame | n
       expressionCount = expressions.length;
       renderedIndex = frame.index;
       renderedRevision = frame.revision;
-      status.textContent = `Picture ${frame.index + 1} of ${frame.total} is shown. Your original video stays on this device.`;
+      status.textContent = `Picture ${frame.index + 1} of ${frame.total} is shown in the live Desmos graph.`;
     } catch {
-      status.textContent = 'The embedded calculator could not be opened. You can still copy the formulas below.';
-    } finally {
-      loadButton.disabled = !API_KEY;
+      status.textContent = 'The Desmos graph could not be loaded. You can still copy the formulas below.';
     }
   }
 
   function scheduleUpdate() {
-    if (!calculator || !followPlayback.checked || scheduled) return;
+    if (!calculator || scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
@@ -134,17 +131,14 @@ export function initializeEmbeddedCalculatorUI(getFrame: () => EmbeddedFrame | n
     });
   }
 
-  loadButton.addEventListener('click', () => void renderCurrentFrame());
-  followPlayback.addEventListener('change', () => {
-    if (followPlayback.checked) void renderCurrentFrame();
-  });
-
   return {
+    open() {
+      void renderCurrentFrame();
+    },
     frameChanged() {
       const frame = getFrame();
       if (!frame || !calculator) return;
-      if (followPlayback.checked) scheduleUpdate();
-      else if (frame.index !== renderedIndex || frame.revision !== renderedRevision) status.textContent = 'The preview moved to another picture. Choose “Show selected picture” to update the calculator.';
+      if (frame.index !== renderedIndex || frame.revision !== renderedRevision) scheduleUpdate();
     },
   };
 }

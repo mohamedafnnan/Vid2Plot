@@ -97,7 +97,7 @@
             <div class="output-choices">
               <article class="output-choice"><div class="choice-symbol" aria-hidden="true">▶</div><div class="choice-copy"><h3>A line-art video</h3><p>Watch it here, then download it to your device.</p></div><button id="render" class="button-primary" type="button" disabled>Make a video</button></article>
               <article class="output-choice output-choice-graph">
-                <div class="choice-symbol graph-symbol" aria-hidden="true">ƒ</div><div class="choice-copy"><h3>A graph drawing</h3><p>Create copy-ready formulas, open the calculator, or make a share link.</p></div><button id="convert" class="button-secondary" type="button" disabled>Make graph formulas</button>
+                <div class="choice-symbol graph-symbol" aria-hidden="true">ƒ</div><div class="choice-copy"><h3>A graph drawing</h3><p>See a live Desmos graph, move through pictures, and optionally copy or share formulas.</p></div><button id="convert" class="button-secondary" type="button" disabled>Make graph formulas</button>
                 <div class="preset-block graph-preset-block">
                   <label class="setting" for="exportPreset"><span class="setting-title">Formula size</span><select id="exportPreset" aria-describedby="exportPresetHelp"><option value="balanced">Short clip (about 5 seconds)</option><option value="smooth">Whole video</option><option value="ultra">Sharpest — every picture</option><option value="custom">My own</option></select></label>
                   <p id="exportPresetHelp" class="help" role="status" aria-live="polite">Uses up to 40 pictures (about 5 seconds), 200 pixels wide. A good first choice that balances detail and size.</p>
@@ -114,15 +114,15 @@
                   </div>
                 </details>
                 <section class="graph-copy-guide" aria-labelledby="graph-copy-guide-title">
-                  <h4 id="graph-copy-guide-title">Put your drawing into the graphing calculator</h4>
+                  <h4 id="graph-copy-guide-title">Use your live Desmos graph</h4>
                   <ol>
-                    <li>Click <strong>Make graph formulas</strong> and wait for the preview.</li>
-                    <li>In the preview, choose <strong>The whole clip</strong> for an animation, then click <strong>Copy &amp; Open calculator</strong>.</li>
-                    <li>In the calculator, click an empty expression line and paste once: <kbd>Ctrl</kbd> + <kbd>V</kbd> on Windows or <kbd>⌘</kbd> + <kbd>V</kbd> on Mac. Browsers do not allow this page to paste into the calculator automatically.</li>
-                    <li>If the graph looks blank, click the wrench, open <strong>Graph Settings</strong>, and enter the x/y-axis bounds shown below. These exact values account for the drawing width and video aspect ratio.</li>
-                    <li>For an animation, set the <strong>f</strong> slider lower bound to <strong>1</strong>, upper bound to the number beside <strong>K</strong>, and step to <strong>1</strong>; then click its <strong>▶ play button</strong>.</li>
+                    <li>Click <strong>Make graph formulas</strong>. The live Desmos graph loads automatically when the pictures are ready.</li>
+                    <li>Use the picture slider or <strong>Play clip</strong> to move the live graph through the clip, one picture at a time.</li>
+                    <li>Formula copy, <strong>Copy &amp; Open calculator</strong>, and Vid2Plot share links are optional exports. To use copied formulas in a separate calculator, paste them into an empty expression line.</li>
+                    <li>The live graph applies the drawing's x/y bounds automatically. For formulas pasted into a separate calculator, use the bounds shown here if its graph looks blank.</li>
+                    <li>Only for an exported whole-clip formula: set the <strong>f</strong> slider from <strong>1</strong> to the number beside <strong>K</strong>, with a step of <strong>1</strong>, then click its <strong>▶ play button</strong>.</li>
                   </ol>
-                  <p id="graphCoordinates" class="help">Make the graph formulas to see the exact graph bounds for your drawing here.</p>
+                  <p id="graphCoordinates" class="help">Make the graph formulas to see the exact bounds used by the live graph here.</p>
                   <p class="help">Ultra / Maximum clips make much bigger formulas. Choose Smoother full clip to keep the duration while sampling fewer frames.</p>
                 </section>
               </article>
@@ -159,21 +159,16 @@
       <section id="result" class="card result-card" hidden aria-labelledby="result-heading"><div class="section-heading"><span class="result-check" aria-hidden="true">✓</span><div><p class="section-kicker">READY</p><h2 id="result-heading">Your video is ready</h2><p class="section-help">Watch it here or save a copy to your device.</p></div></div><video id="video" controls playsinline></video><div class="row result-row"><a id="download" class="button-primary button-link" download>Download video</a><span id="stats" class="metrics"></span></div></section>
 
             <section id="preview" class="card preview-card" hidden aria-labelledby="preview-heading">
-              <div class="section-heading"><span class="result-check" aria-hidden="true">✓</span><div><p class="section-kicker">READY TO COPY</p><h2 id="preview-heading">Your drawing is ready</h2><p class="section-help">Preview the drawing, then copy the formulas into the graphing calculator or make a Vid2Plot link.</p></div></div>
-              <div class="row playback-row"><button id="play" class="button-secondary" type="button">Play clip</button><label class="sr-only" for="scrub">Choose which picture to preview</label><input id="scrub" type="range" min="0" max="0" value="0" /><span id="frameLabel" class="metrics"></span></div>
-              <canvas id="canvas"></canvas>
+              <div class="section-heading"><span class="result-check" aria-hidden="true">✓</span><div><p class="section-kicker">LIVE DESMOS GRAPH</p><h2 id="preview-heading">Your drawing is ready</h2><p class="section-help">The live Desmos graph follows the controls below. Copy formulas or make a Vid2Plot link only if you want an optional export.</p></div></div>
+              <div class="row playback-row"><button id="play" class="button-secondary" type="button">Play clip</button><label class="sr-only" for="scrub">Choose which picture to show in Desmos</label><input id="scrub" type="range" min="0" max="0" value="0" /><span id="frameLabel" class="metrics"></span></div>
+              <p id="embeddedCalculatorStatus" class="help" role="status" aria-live="polite">The Desmos graph loads automatically when the pictures are ready.</p>
+              <div id="desmosCalculator" aria-label="Live Desmos Graphing Calculator" hidden></div>
               <div class="export-heading"><div><h3>Copy your graph formulas</h3><p class="help">Pick one picture or the whole clip.</p></div><label class="setting export-mode-label"><span class="sr-only">What should the formulas show?</span><select id="exportMode"><option value="clip" selected>The whole clip</option><option value="frame">This picture only</option></select></label><div class="export-buttons"><button id="copy" class="button-primary" type="button">Copy formulas</button><button id="copyOpenCalculator" class="button-secondary" type="button">Copy &amp; Open calculator</button></div><span id="copyStatus" class="help" role="status" aria-live="polite"></span><span id="calculatorOpenStatus" class="help" role="status" aria-live="polite"></span></div>
               <textarea id="latex" readonly spellcheck="false" aria-label="Graph formulas to copy"></textarea>
               <p id="exportNote" class="help export-note"></p>
               <div class="share-result-panel"><div><h3>Share this ready-to-paste drawing</h3><p class="help">Creates a Vid2Plot link with these exact formulas and setup. It does not include or upload your video.</p></div><button id="createShareLink" class="button-secondary" type="button">Create &amp; copy share link</button></div>
               <div id="shareLinkOutput" class="share-link-output" hidden><label class="setting" for="shareLink"><span class="setting-title">Shareable result link</span><input id="shareLink" type="url" readonly /></label><button id="copyShareLink" class="button-secondary" type="button">Copy link again</button></div>
               <p id="shareLinkStatus" class="help" role="status" aria-live="polite"></p>
-              <section class="embedded-calculator-panel" aria-labelledby="embedded-calculator-title">
-                <div class="embedded-calculator-copy"><h3 id="embedded-calculator-title">Try your picture in the interactive calculator</h3><p class="help">Show the selected picture in a calculator from Desmos. Turn on syncing if you want it to follow the preview while it plays.</p></div>
-                <div class="embedded-calculator-controls"><button id="loadEmbeddedCalculator" class="button-secondary" type="button">Show selected picture</button><label class="embedded-sync"><input id="syncEmbeddedPlayback" type="checkbox" /><span>Update while it plays</span></label></div>
-                <p id="embeddedCalculatorStatus" class="help" role="status" aria-live="polite">The calculator loads from Desmos when you open it.</p>
-                <div id="desmosCalculator" aria-label="Embedded graphing calculator" hidden></div>
-              </section>
             </section>
 
       <footer class="page-footer"><span id="build" class="metrics"></span><span>Made for curious minds.</span></footer>

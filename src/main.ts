@@ -1,5 +1,5 @@
 import { clipExpressions, frameExpressions } from './lib/graph-export.ts';
-import { DEFAULT_COLOR, FrameRenderer, lineWidthFor } from './lib/draw.ts';
+import { DEFAULT_COLOR, lineWidthFor } from './lib/draw.ts';
 import { DEFAULT_PROCESS } from './lib/frame.ts';
 import { initializeSettingsUI } from './settings-ui.ts';
 import type { Params, SourceInfo } from './lib/types.ts';
@@ -58,7 +58,6 @@ const embeddedCalculator = initializeEmbeddedCalculatorUI(() => clip ? {
   revision: clipSerial,
 } : null);
 let timer: number | null = null;
-let previewRenderer: FrameRenderer | null = null;
 
 $<HTMLInputElement>('threads').value = String(Math.max(1, Math.min((navigator.hardwareConcurrency || 4) - 1, 12)));
 const settingsUi = initializeSettingsUI();
@@ -114,7 +113,6 @@ async function accept(f: File | undefined) {
   $<HTMLElement>('preview').hidden = true;
   clip = null;
   exportCache = null;
-  previewRenderer = null;
   fileInput.value = '';
   file = f;
   info = null;
@@ -361,7 +359,7 @@ async function runConvert() {
     clip = { frames, traceW, traceH, fps };
     clipSerial++;
     openPreview();
-    showNotice('Your graph formulas are ready. Preview them, then copy them into the graphing calculator.');
+    showNotice('Your drawing is ready in Desmos. Use the picture slider or Play clip to move through the pictures; copying or sharing formulas is optional.');
   } catch (error) {
     if ((error as DOMException).name === 'AbortError') showNotice('Stopped. Your original video is safe.');
     else {
@@ -378,35 +376,21 @@ function openPreview() {
   if (!clip) return;
   const graphCoordinates = document.getElementById('graphCoordinates');
   if (graphCoordinates) {
-    graphCoordinates.textContent = `For this drawing, set the wrench Graph Settings bounds to x: 0 to ${clip.traceW}, y: 0 to ${clip.traceH}.`;
+    graphCoordinates.textContent = `The live Desmos graph automatically uses these bounds: x 0 to ${clip.traceW}, y 0 to ${clip.traceH}.`;
   }
-  const canvas = $<HTMLCanvasElement>('canvas');
-  const pw = 720;
-  const ph = even((pw * clip.traceH) / clip.traceW);
-  canvas.width = pw;
-  canvas.height = ph;
-  previewRenderer = new FrameRenderer(pw, ph, clip.traceW, clip.traceH, { grid: checked('grid'), color: DEFAULT_COLOR, lineWidth: 2 });
   const scrub = $<HTMLInputElement>('scrub');
   scrub.max = String(clip.frames.length - 1);
   frameIndex = 0;
   $<HTMLElement>('preview').hidden = false;
   paint();
+  embeddedCalculator.open();
   const previewHeading = $<HTMLHeadingElement>('preview-heading');
   previewHeading.tabIndex = -1;
   previewHeading.focus();
 }
 
-function openPreviewKeepFrame() {
-  const keep = frameIndex;
-  openPreview();
-  frameIndex = Math.min(keep, (clip?.frames.length ?? 1) - 1);
-  paint();
-}
-
 function paint() {
-  if (!clip || !previewRenderer) return;
-  const canvas = $<HTMLCanvasElement>('canvas');
-  previewRenderer.draw(canvas.getContext('2d')!, clip.frames[frameIndex]);
+  if (!clip) return;
   $<HTMLInputElement>('scrub').value = String(frameIndex);
   $('frameLabel').textContent = `Picture ${frameIndex + 1} of ${clip.frames.length}`;
   refreshExport();
@@ -469,9 +453,6 @@ $<HTMLInputElement>('scrub').addEventListener('input', () => {
   paint();
 });
 $('exportMode').addEventListener('change', refreshExport);
-$<HTMLInputElement>('grid').addEventListener('change', () => {
-  if (clip) openPreviewKeepFrame();
-});
 $('copy').addEventListener('click', async () => {
   const text = $<HTMLTextAreaElement>('latex').value;
   try {
