@@ -7,7 +7,7 @@ type GraphPreset = 'balanced' | 'smooth' | 'ultra' | 'custom';
 
 const STORAGE_KEY = 'vid2plot.settings.v3';
 const LEGACY_STORAGE_KEY = 'desmosify-fast.settings.v3';
-const IDS = ['size', 'detail', 'lineWidth', 'threads', 'cutoff', 'curveTolerance', 'smooth', 'grid', 'dedup', 'preserveLines', 'vfr', 'audio', 'frames', 'fps', 'width', 'budget', 'slots', 'ppf', 'collapseExpressions', 'videoPreset', 'exportPreset'] as const;
+const IDS = ['size', 'detail', 'lineWidth', 'threads', 'cutoff', 'curveTolerance', 'smooth', 'grid', 'dedup', 'preserveLines', 'vfr', 'audio', 'frames', 'fps', 'width', 'budget', 'slots', 'ppf', 'videoPreset', 'exportPreset'] as const;
 const RANGE_IDS = ['detail', 'cutoff', 'curveTolerance'] as const;
 const VIDEO_PRESET_TEXT: Record<VideoPreset, string> = {
   fidelity: 'Keeps the original size, looks harder for small lines, keeps short outlines, and does not reuse nearby frames. This is the closest structural match, but it is the slowest.',
