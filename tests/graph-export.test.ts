@@ -32,3 +32,20 @@ test('long Graph clips use bounded lists and a shared full-length frame slider',
   assert.ok(secondChunkShape?.includes('X_{2}\\left['));
   assert.ok(secondChunkShape?.includes('\\left(f-41\\right)'));
 });
+
+test('empty and severely budgeted clips remain valid without graphable slots', () => {
+  const empty = clipExpressions([], { budget: 9000, maxSlots: 16 });
+  assert.deepEqual(empty.lines, []);
+  assert.equal(empty.dropped, 0);
+
+  const constrained = clipExpressions(
+    [new Float32Array([0, 0, 400, 0, 400, 200, Number.NaN, Number.NaN])],
+    { budget: 400, maxSlots: 16, pointsPerFrame: 9000 },
+  );
+  assert.ok(constrained.lines.includes('f=1'));
+  assert.ok(constrained.lines.includes('K=1'));
+  assert.ok(constrained.lines.some((line) => line.startsWith('X=')));
+  assert.ok(constrained.lines.some((line) => line.startsWith('Y=')));
+  assert.ok(constrained.lines.every((line) => !line.includes('polygon')));
+  assert.equal(constrained.dropped, 0);
+});
