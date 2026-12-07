@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clipExpressions } from '../src/lib/graph-export.ts';
+import { clipExpressions, liveClipExpressions } from '../src/lib/graph-export.ts';
 
 // Frame i is two polylines whose x-coordinates are i*10 and i*10+5, so a frame can be identified from its points.
 function frames(n: number): Float32Array[] {
@@ -33,9 +33,22 @@ function plottedStarts(lines: string[], f: number): number[] {
     const m = start.match(/\\left\(f-(\d+)\\right\)\\cdot (\d+)\+(\d+)/);
     assert.ok(m, `cannot parse index expression: ${start}`);
     const index = (f - Number(m[1])) * Number(m[2]) + Number(m[3]); // Graph lists are 1-based
-    out.push(lists.get('X' + (ref[1] ?? ''))![index - 1]);
+    const values = lists.get('X' + (ref[1] ?? ''));
+    assert.ok(values, `missing list for ${ref[1] ?? 'X'}`);
+    assert.ok(index >= 1 && index <= values.length, `index ${index} outside list length ${values.length}`);
+    out.push(values[index - 1]);
   }
   return out.filter((v) => !Number.isNaN(v));
+}
+
+function livePlottedStarts(lines: string[], f: number): number[] {
+  const lists = lines.filter((line) => /^[XY](?:_\{\d+\})?=/.test(line));
+  const branches = lines.flatMap((line) => {
+    if (!line.startsWith('\\left(\\left(1-t')) return [];
+    const parts = line.split('+\\left(\\left(1-t');
+    return parts.map((part, index) => (index === 0 ? part : `\\left(\\left(1-t${part}`));
+  });
+  return plottedStarts([...lists, ...branches], f);
 }
 
 for (const count of [12, 40, 41, 100, 130]) {
@@ -49,6 +62,27 @@ for (const count of [12, 40, 41, 100, 130]) {
       assert.ok(got.length > 0, `f=${f}: nothing plotted`);
       for (const v of got) assert.ok(Math.abs(v - want) < 0.6 || Math.abs(v - (want + 5)) < 0.6, `f=${f}: expected x near ${want}, got ${v}`);
     }
+  });
+
+  test(`compact live clip of ${count} frames preserves every slider picture`, () => {
+    const original = clipExpressions(frames(count), { budget: 9000, maxSlots: 48 });
+    const compact = liveClipExpressions(frames(count), { budget: 9000, maxSlots: 48 });
+    assert.ok(compact.lines.length < original.lines.length, `expected compact topology for ${count} frames`);
+    assert.ok(!compact.lines.some((line) => line.includes('polygon')), 'live topology must not use polygon fill');
+    const probes = new Set([1, 2, 20, 39, 40, 41, 42, 80, 81, 120, Math.floor(count / 2), count]);
+    for (const f of probes) {
+      if (f < 1 || f > count) continue;
+      const got = livePlottedStarts(compact.lines, f);
+      const want = (f - 1) * 10;
+      assert.ok(got.length > 0, `compact f=${f}: nothing plotted`);
+      for (const v of got) assert.ok(Math.abs(v - want) < 0.6 || Math.abs(v - (want + 5)) < 0.6, `compact f=${f}: expected x near ${want}, got ${v}`);
+    }
+
+    const missingContour = frames(count).map((pts, index) =>
+      index % 3 === 1 ? new Float32Array([index * 10, 0, index * 10, 50, index * 10, 100]) : pts,
+    );
+    const withGap = liveClipExpressions(missingContour, { budget: 9000, maxSlots: 48 });
+    assert.ok(withGap.lines.some((line) => line.includes('0/0')), 'missing contour slots must remain NaN-filled');
   });
 }
 

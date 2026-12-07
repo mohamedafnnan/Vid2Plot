@@ -11,6 +11,7 @@ import { parseGraphLink } from './lib/graph-links.ts';
 import { initializeGraphShareUI } from './graph-share-ui.ts';
 import { initializeEmbeddedCalculatorUI } from './embedded-calculator.ts';
 import { playbackFrameIndex } from './lib/playback-clock.ts';
+import { frameAdvanceStats } from './lib/desmos-playback.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const num = (id: string) => Number($<HTMLInputElement>(id).value);
@@ -56,11 +57,15 @@ let frameIndex = 0;
 let clipSerial = 0;
 const embeddedCalculator = initializeEmbeddedCalculatorUI(() => clip ? {
   points: clip.frames[frameIndex],
+  frames: clip.frames,
   width: clip.traceW,
   height: clip.traceH,
   index: frameIndex,
   total: clip.frames.length,
   revision: clipSerial,
+  budget: num('budget'),
+  maxSlots: num('slots'),
+  pointsPerFrame: num('ppf'),
 } : null);
 let playbackRaf: number | null = null;
 
@@ -450,6 +455,14 @@ $('play').addEventListener('click', () => {
   const startTime = performance.now();
   const startFrame = frameIndex;
   const runId = clipSerial;
+  const playbackMetrics = {
+    startedAt: startTime,
+    requestedFrames: 0,
+    dueFrames: 0,
+    skippedDueFrames: 0,
+    lastDueFrame: startFrame,
+  };
+  (window as unknown as { __vid2plotPlaybackMetrics?: typeof playbackMetrics }).__vid2plotPlaybackMetrics = playbackMetrics;
   // Keep real-time pacing; skip overdue pictures rather than letting Desmos redraws make the clip fall behind.
   const advance = (now: number) => {
     if (!clip || runId !== clipSerial) {
@@ -457,7 +470,12 @@ $('play').addEventListener('click', () => {
       return;
     }
     const nextFrame = playbackFrameIndex(startFrame, now - startTime, clip.fps, clip.frames.length);
+    const dueFrame = Math.floor(Math.max(0, now - startTime) * clip.fps / 1000);
+    playbackMetrics.dueFrames = dueFrame + 1;
     if (nextFrame !== frameIndex) {
+      playbackMetrics.requestedFrames++;
+      playbackMetrics.skippedDueFrames += frameAdvanceStats(frameIndex, nextFrame, clip.frames.length).skipped;
+      playbackMetrics.lastDueFrame = nextFrame;
       frameIndex = nextFrame;
       paint(false);
     }
