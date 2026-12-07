@@ -52,7 +52,7 @@ export function initializeEmbeddedCalculatorUI(getFrame: () => EmbeddedFrame | n
     const loading = new Promise<void>((resolve, reject) => {
       const script = document.createElement('script');
       script.async = true;
-      script.src = `https://www.desmos.com/api/v1.12/calculator.js?apiKey=${encodeURIComponent(API_KEY)}`;
+      script.src = `https://www.desmos.com/api/v1.12.1/calculator.js?apiKey=${encodeURIComponent(API_KEY)}`;
       script.onload = () => (window.Desmos ? resolve() : reject(new Error('The calculator API did not start.')));
       script.onerror = () => reject(new Error('The calculator could not be loaded. Check your connection and try again.'));
       document.head.append(script);
